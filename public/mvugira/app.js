@@ -180,6 +180,9 @@ const ONBOARDING = [
   },
 ];
 
+// Timer pour le carrousel automatique de l'onboarding
+let onboardingTimer = null;
+
 /* -------- Couche API (simulée — prête pour backend réel) -------- */
 const api = {
   KEY: "mvugira.reports",
@@ -314,10 +317,17 @@ function formatDate(ts) {
 
 function viewOnboarding() {
   const s = ONBOARDING[state.obSlide];
-  const last = state.obSlide === ONBOARDING.length - 1;
+
+  // Démarrer le carrousel automatique
+  if (!onboardingTimer) {
+    onboardingTimer = setInterval(() => {
+      state.obSlide = (state.obSlide + 1) % ONBOARDING.length;
+      render();
+    }, 3000); // Change de slide toutes les 3 secondes
+  }
+
   return `
     <div class="onboarding">
-      <button class="ob-skip" data-act="ob-skip">Passer</button>
       <div class="ob-art">
         <div class="glyph">
           ${state.obSlide === 0 ? I.shield : state.obSlide === 1 ? I.mask : I.users}
@@ -331,8 +341,8 @@ function viewOnboarding() {
         ${ONBOARDING.map((_, i) => `<span class="${i === state.obSlide ? "active" : ""}"></span>`).join("")}
       </div>
       <div class="ob-cta">
-        <button class="btn btn-primary" data-act="${last ? "ob-finish" : "ob-next"}">
-          ${last ? "Commencer" : "Suivant"} ${I.arrow}
+        <button class="btn btn-primary" data-act="ob-finish">
+          Commencer ${I.arrow}
         </button>
       </div>
     </div>
@@ -472,9 +482,6 @@ function viewType() {
             .join("")}
         </div>
       </div>
-      <div class="step-footer">
-        <button class="btn btn-primary" data-act="to-secteur" ${!d.type ? 'disabled style="opacity:.5"' : ""}>Continuer ${I.arrow}</button>
-      </div>
     </div>
   `;
 }
@@ -501,9 +508,6 @@ function viewSecteur() {
             </button>`,
           ).join("")}
         </div>
-      </div>
-      <div class="step-footer">
-        <button class="btn btn-primary" data-act="to-categorie" ${!d.secteur ? 'disabled style="opacity:.5"' : ""}>Continuer ${I.arrow}</button>
       </div>
     </div>
   `;
@@ -532,9 +536,6 @@ function viewCategorie() {
             )
             .join("")}
         </div>
-      </div>
-      <div class="step-footer">
-        <button class="btn btn-primary" data-act="to-declaration" ${!d.categorie ? 'disabled style="opacity:.5"' : ""}>Continuer ${I.arrow}</button>
       </div>
     </div>
   `;
@@ -852,14 +853,14 @@ root.addEventListener("click", (e) => {
   }
 
   switch (act) {
-    case "ob-skip":
     case "ob-finish":
+      // Arrêter le carrousel automatique
+      if (onboardingTimer) {
+        clearInterval(onboardingTimer);
+        onboardingTimer = null;
+      }
       api.setOnboarded();
       navigate("home");
-      break;
-    case "ob-next":
-      state.obSlide++;
-      render();
       break;
 
     case "start-report":
@@ -880,6 +881,10 @@ root.addEventListener("click", (e) => {
     case "pick-type":
       state.draft.type = id;
       render();
+      // Navigation automatique après sélection
+      setTimeout(() => {
+        if (state.draft.type) navigate("secteur");
+      }, 300);
       break;
     case "to-secteur":
       if (state.draft.type) navigate("secteur");
@@ -887,6 +892,10 @@ root.addEventListener("click", (e) => {
     case "pick-secteur":
       state.draft.secteur = id;
       render();
+      // Navigation automatique après sélection
+      setTimeout(() => {
+        if (state.draft.secteur) navigate("categorie");
+      }, 300);
       break;
     case "to-categorie":
       if (state.draft.secteur) navigate("categorie");
@@ -894,6 +903,10 @@ root.addEventListener("click", (e) => {
     case "pick-categorie":
       state.draft.categorie = id;
       render();
+      // Navigation automatique après sélection
+      setTimeout(() => {
+        if (state.draft.categorie) navigate("declaration");
+      }, 300);
       break;
     case "to-declaration":
       if (state.draft.categorie) navigate("declaration");
