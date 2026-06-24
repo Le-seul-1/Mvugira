@@ -15,6 +15,10 @@ export default defineConfig({
     tailwindcss(),
     viteTsConfigPaths(),
   ],
+  server: {
+    host: true, // Écoute sur toutes les interfaces réseau (0.0.0.0)
+    port: 3000, // Port par défaut
+  },
   resolve: {
     alias: {
       "@": "/src",
