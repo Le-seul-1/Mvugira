@@ -25,34 +25,34 @@
 - [x] MySQL branché : base `mvugira` utf8mb4, utilisateur `mvugira`, migrations appliquées, 6/6 tests verts
 - [x] Anciennes données SQLite et preuves de test supprimées (par le porteur du projet)
 
-### Préparation Phase 2 — en attente du porteur du projet ⏳
+### Préparation Phase 2 ✅
 - [x] Plan backend rédigé
-- [ ] « plan ok » du porteur du projet sur le plan backend
+- [x] « plan ok » du porteur du projet sur le plan backend
 - [x] `ffmpeg` installé (vérifié le 2026-12-08)
 - [x] Réorganisation git effectuée (dépôt remonté à la racine) — voir section « Dépôt git » ci-dessous
 - [x] Skills OpenCode installés (mattpocock, superpowers, ui-ux-pro-max, taste) — voir `CLAUDE.md`
 
-### Phase 2 — Backend (mode subagent-driven, tâches **séquentielles**)
+### Phase 2 — Backend (mode subagent-driven, tâches **séquentielles**) ✅
 Pour chaque tâche : test qui échoue → code → tests verts → relecture par un agent → commit → push sur `bonheur-d` → **mise à jour de ce fichier**.
 
 | # | Tâche | État | Commit |
 |---|---|---|---|
-| 0 | Prérequis + socle de tests (MEDIA_ROOT temporaire) | ⬜ | |
-| 1 | Réglages sûrs par défaut | ⬜ | |
-| 2 | Types de VBG en liste fermée | ⬜ | |
-| 3 | Code de suivi robuste aux collisions | ⬜ | |
-| 4 | Anonymat strict + identité chiffrée | ⬜ | |
-| 5 | Preuves : formats autorisés + images nettoyées | ⬜ | |
-| 6 | Preuves : audio/vidéo nettoyés par ffmpeg | ⬜ | |
-| 7 | Journal des consultations | ⬜ | |
-| 8 | Téléchargement authentifié des preuves | ⬜ | |
-| 9 | Règles de statut, notes internes, message à la victime | ⬜ | |
-| 10 | Notes cloisonnées après transfert | ⬜ | |
-| 11 | Suivi public par POST, sans nom d'organisation | ⬜ | |
-| 12 | Notification d'assignation + compteur partenaire | ⬜ | |
-| 13 | Comptes : cookie, déconnexion, verrouillage | ⬜ | |
-| 14 | Effacement automatique après 24 mois | ⬜ | |
-| 15 | Vérification finale + documentation | ⬜ | |
+| 0 | Prérequis + socle de tests (MEDIA_ROOT temporaire) | ✅ | `074772c` |
+| 1 | Réglages sûrs par défaut | ✅ | `4b55419` |
+| 2 | Types de VBG en liste fermée | ✅ | `6b53dd9` |
+| 3 | Code de suivi robuste aux collisions | ✅ | `f0f389b` |
+| 4 | Anonymat strict + identité chiffrée | ✅ | `c17738e` |
+| 5 | Preuves : formats autorisés + images nettoyées | ✅ | `c02b274` |
+| 6 | Preuves : audio/vidéo nettoyés par ffmpeg | ✅ | `f27a34e` |
+| 7 | Journal des consultations | ✅ | `7f3cbd5` |
+| 8 | Téléchargement authentifié des preuves | ✅ | `57ac1a6` |
+| 9 | Règles de statut, notes internes, message à la victime | ✅ | `cb47c96` |
+| 10 | Notes cloisonnées après transfert | ✅ | `f3f92da` |
+| 11 | Suivi public par POST, sans nom d'organisation | ✅ | `f8d3f2c` |
+| 12 | Notification d'assignation + compteur partenaire | ✅ | `31970fe` |
+| 13 | Comptes : cookie, déconnexion, verrouillage | ✅ | `0c948b7` |
+| 14 | Effacement automatique après 24 mois | ✅ | `5375950` |
+| 15 | Vérification finale + documentation | ✅ | à venir |
 
 Légende : ⬜ à faire · 🔄 en cours · ✅ terminé · ⛔ bloqué (expliquer dessous)
 
@@ -82,3 +82,4 @@ ECC **non installé volontairement** jusqu'à cette phase (lourd, conflit de hoo
 ## Journal
 - 2026-12-08 — Audit, cadrage, cahier des charges validé, MySQL branché, plan backend rédigé, fichier de progression créé.
 - 2026-12-08 — Dépôt git remonté à la racine (3 commits sur `bonheur-d`, secrets vérés, `main` intacte) ; skills OpenCode installés (mattpocock déjà présent, superpowers v7.0.2 en plugin, ui-ux-pro-max + taste en symlinks globaux, ECC reporté en phase 3) ; push `bonheur-d` prêt, en attente du feu vert.
+- 2026-12-09 — Phase 2 backend terminée : les 16 tâches du plan exécutées en TDD strict (68 tests verts sur MySQL), `check --deploy` propre hors W009/W021 documentés, README backend mis à jour.
