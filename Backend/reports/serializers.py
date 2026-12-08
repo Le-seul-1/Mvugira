@@ -80,7 +80,6 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
         ]
         extra_kwargs = {
             "description": {"max_length": 5000},
-            "category": {"max_length": 120},
             "reporter_name": {"required": False, "allow_blank": True},
             "reporter_contact": {"required": False, "allow_blank": True},
         }

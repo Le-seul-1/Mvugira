@@ -26,7 +26,7 @@ class ReportAdmin(admin.ModelAdmin):
         "assigned_organization",
         "created_at",
     )
-    list_filter = ("status", "sector", "is_anonymous", "assigned_organization")
+    list_filter = ("status", "sector", "category", "is_anonymous", "assigned_organization")
     search_fields = ("tracking_code", "description", "category", "reporter_name")
     readonly_fields = ("tracking_code", "created_at", "updated_at")
     inlines = [EvidenceInline, ReportStatusHistoryInline]

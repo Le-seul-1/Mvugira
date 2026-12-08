@@ -16,8 +16,8 @@ User = get_user_model()
 
 class ReportModelTests(PrivateMediaTestMixin, TestCase):
     def test_tracking_code_is_generated_and_unique(self):
-        first = Report.objects.create(category="Harcèlement", description="Test")
-        second = Report.objects.create(category="Violence", description="Test")
+        first = Report.objects.create(category="HARCELEMENT", description="Test")
+        second = Report.objects.create(category="VIOLENCE_PHYSIQUE", description="Test")
         self.assertRegex(first.tracking_code, r"^MVG-[A-Z0-9]{4}-[A-Z0-9]{4}$")
         self.assertNotEqual(first.tracking_code, second.tracking_code)
 
@@ -29,7 +29,7 @@ class PublicReportApiTests(PrivateMediaTestMixin, APITestCase):
             {
                 "is_anonymous": True,
                 "sector": "SCHOOL",
-                "category": "Harcèlement sexuel",
+                "category": "HARCELEMENT",
                 "description": "Un cas de harcèlement au lycée.",
                 "province": "Bujumbura Mairie",
                 "commune": "Rohero",
@@ -67,7 +67,7 @@ class EvidenceMetadataTests(PrivateMediaTestMixin, APITestCase):
             {
                 "is_anonymous": True,
                 "sector": "SCHOOL",
-                "category": "harassment",
+                "category": "HARCELEMENT",
                 "description": "Photo jointe avec métadonnées.",
                 "evidences": SimpleUploadedFile("photo.jpg", raw, content_type="image/jpeg"),
             },
@@ -86,7 +86,7 @@ class EvidenceMetadataTests(PrivateMediaTestMixin, APITestCase):
             {
                 "is_anonymous": True,
                 "sector": "SCHOOL",
-                "category": "harassment",
+                "category": "HARCELEMENT",
                 "description": "Faux fichier image.",
                 "evidences": SimpleUploadedFile(
                     "fake.png", b"not-an-image", content_type="image/png"
@@ -106,12 +106,12 @@ class PartnerIsolationTests(PrivateMediaTestMixin, APITestCase):
             username="partner-a", password="StrongPass123!", role="PARTNER", organization=self.org_a
         )
         self.report_a = Report.objects.create(
-            category="Harcèlement",
+            category="HARCELEMENT",
             description="Dossier A",
             assigned_organization=self.org_a,
         )
         self.report_b = Report.objects.create(
-            category="Harcèlement",
+            category="HARCELEMENT",
             description="Dossier B",
             assigned_organization=self.org_b,
         )

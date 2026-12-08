@@ -36,6 +36,18 @@ class Report(models.Model):
         COMMUNITY = "COMMUNITY", "Communauté"
         OTHER = "OTHER", "Autre"
 
+    class Category(models.TextChoices):
+        """Types de VBG, liste fermée (cahier des charges §2.1)."""
+
+        HARCELEMENT = "HARCELEMENT", "Harcèlement"
+        VIOLENCE_PHYSIQUE = "VIOLENCE_PHYSIQUE", "Violence physique"
+        VIOLENCE_SEXUELLE = "VIOLENCE_SEXUELLE", "Violence sexuelle"
+        VIOLENCE_PSYCHOLOGIQUE = "VIOLENCE_PSYCHOLOGIQUE", "Violence psychologique"
+        VIOLENCE_ECONOMIQUE = "VIOLENCE_ECONOMIQUE", "Violence économique"
+        ABUS_DE_POUVOIR = "ABUS_DE_POUVOIR", "Abus de pouvoir"
+        MARIAGE_FORCE_PRECOCE = "MARIAGE_FORCE_PRECOCE", "Mariage forcé / précoce"
+        AUTRE = "AUTRE", "Autre"
+
     tracking_code = models.CharField(
         "code de suivi", max_length=20, unique=True, editable=False, db_index=True
     )
@@ -59,7 +71,9 @@ class Report(models.Model):
     sector = models.CharField(
         "milieu", max_length=20, choices=Sector.choices, default=Sector.OTHER
     )
-    category = models.CharField("catégorie", max_length=120)
+    category = models.CharField(
+        "catégorie", max_length=30, choices=Category.choices
+    )
     description = models.TextField("description")
     province = models.CharField("province", max_length=80, blank=True)
     commune = models.CharField("commune", max_length=80, blank=True)
