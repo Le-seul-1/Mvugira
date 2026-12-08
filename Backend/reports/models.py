@@ -8,7 +8,7 @@ from pathlib import Path
 import uuid
 
 from django.conf import settings
-from django.db import models
+from django.db import IntegrityError, models, transaction
 
 from accounts.models import PartnerOrganization
 
@@ -113,9 +113,21 @@ class Report(models.Model):
         ]
 
     def save(self, *args, **kwargs):
-        if not self.tracking_code:
+        if self.tracking_code:
+            return super().save(*args, **kwargs)
+        # Course concurrente possible : la contrainte unique est le garde-fou,
+        # on régénère le code (jusqu'à 5 fois) si l'insertion entre en collision.
+        for attempt in range(5):
             self.tracking_code = generate_tracking_code()
-        super().save(*args, **kwargs)
+            try:
+                with transaction.atomic():
+                    return super().save(*args, **kwargs)
+            except IntegrityError:
+                if attempt == 4:
+                    raise
+                self.pk = None
+                self.tracking_code = ""
+        raise RuntimeError("unreachable")
 
     def __str__(self) -> str:
         return f"{self.tracking_code} — {self.get_status_display()}"
