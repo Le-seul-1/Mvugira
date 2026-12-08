@@ -12,6 +12,7 @@ from django.db import IntegrityError, models, transaction
 
 from accounts.models import PartnerOrganization
 
+from .fields import EncryptedTextField
 from .services import generate_tracking_code
 
 
@@ -62,10 +63,8 @@ class Report(models.Model):
         related_name="reports",
     )
     is_anonymous = models.BooleanField("anonyme", default=True)
-    reporter_name = models.CharField("nom du signalant", max_length=180, blank=True)
-    reporter_contact = models.CharField(
-        "contact du signalant", max_length=180, blank=True
-    )
+    reporter_name = EncryptedTextField("nom du signalant", blank=True)
+    reporter_contact = EncryptedTextField("contact du signalant", blank=True)
     consent_to_contact = models.BooleanField("accepte d'être recontacté", default=False)
 
     sector = models.CharField(

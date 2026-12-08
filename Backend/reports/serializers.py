@@ -111,11 +111,17 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
         return files
 
     def validate(self, attrs):
-        if not attrs.get("is_anonymous", True):
-            if not (attrs.get("reporter_name") or "").strip():
-                raise serializers.ValidationError(
-                    {"reporter_name": "Indiquez votre nom ou choisissez le mode anonyme."}
-                )
+        if attrs.get("is_anonymous", True):
+            # Anonymat strict : ni nom ni contact ne peuvent être transmis.
+            for field in ("reporter_name", "reporter_contact"):
+                if (attrs.get(field) or "").strip():
+                    raise serializers.ValidationError(
+                        {field: "Le mode anonyme n'autorise ni nom ni contact."}
+                    )
+        elif not (attrs.get("reporter_name") or "").strip():
+            raise serializers.ValidationError(
+                {"reporter_name": "Indiquez votre nom ou choisissez le mode anonyme."}
+            )
         return attrs
 
     def create(self, validated_data):
@@ -134,7 +140,7 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
             reporter=user,
             is_anonymous=is_anonymous,
             reporter_name="" if is_anonymous else reporter_name,
-            reporter_contact=reporter_contact,
+            reporter_contact=reporter_contact if consent else "",
             consent_to_contact=consent,
             **validated_data,
         )
