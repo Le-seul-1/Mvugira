@@ -5,3 +5,5 @@ django-cors-headers>=4.4
 Pillow>=10.4
 python-dotenv>=1.0
 PyMySQL>=1.1
+filetype>=1.2
+cryptography>=44
