@@ -148,6 +148,7 @@ class Evidence(models.Model):
     media_type = models.CharField(
         "type de média", max_length=20, choices=MediaType.choices, default=MediaType.IMAGE
     )
+    mime = models.CharField("type MIME", max_length=50, blank=True)
     original_name = models.CharField("nom d'origine", max_length=255, blank=True)
     size = models.PositiveBigIntegerField("taille (octets)", default=0)
     metadata_stripped = models.BooleanField("métadonnées nettoyées", default=False)

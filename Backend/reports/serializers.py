@@ -3,6 +3,7 @@ from pathlib import Path
 from django.conf import settings
 from django.core.files.storage import default_storage
 from django.db import transaction
+from django.urls import reverse
 from rest_framework import serializers
 
 from accounts.models import PartnerOrganization
@@ -29,10 +30,13 @@ class EvidenceSerializer(serializers.ModelSerializer):
         ]
 
     def get_url(self, obj: Evidence) -> str | None:
-        if not obj.file:
+        prefix = self.context.get("evidence_url_prefix")
+        if not obj.file or not prefix:
             return None
-        request = self.context.get("request")
-        return request.build_absolute_uri(obj.file.url) if request else obj.file.url
+        return reverse(
+            f"{prefix}-report-download-evidence",
+            kwargs={"pk": obj.report_id, "public_id": obj.public_id},
+        )
 
 
 class ReportStatusHistorySerializer(serializers.ModelSerializer):
@@ -139,13 +143,14 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
 
                 for uploaded in files:
                     try:
-                        cleaned, media_type, _mime = sanitize(uploaded)
+                        cleaned, media_type, mime = sanitize(uploaded)
                     except RejectedEvidence as exc:
                         raise serializers.ValidationError({"evidences": str(exc)}) from exc
                     evidence = Evidence(
                         report=report,
                         original_name=Path(uploaded.name).name,
                         media_type=media_type,
+                        mime=mime,
                         metadata_stripped=True,
                     )
                     evidence.file.save(cleaned.name, cleaned, save=False)

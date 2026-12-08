@@ -1,6 +1,8 @@
 from django.db.models import Count
+from django.http import FileResponse
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
+from pathlib import Path
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.generics import CreateAPIView, RetrieveAPIView
@@ -64,9 +66,48 @@ class PublicReportTrackView(RetrieveAPIView):
         return get_object_or_404(self.get_queryset(), tracking_code=code)
 
 
-class AdminReportViewSet(viewsets.ReadOnlyModelViewSet):
+class EvidenceDownloadMixin:
+    """Action commune de téléchargement d'une preuve (admin et partenaire).
+
+    ``get_object()`` applique déjà le cloisonnement : un partenaire d'une autre
+    organisation reçoit 404 avant tout enregistrement dans le journal.
+    """
+
+    evidence_url_prefix: str = ""
+
+    def get_serializer_context(self):
+        context = super().get_serializer_context()
+        context["evidence_url_prefix"] = self.evidence_url_prefix
+        return context
+
+    @action(detail=True, url_path=r"evidence/(?P<public_id>[0-9a-f-]{36})")
+    def download_evidence(self, request, pk=None, public_id=None):
+        report = self.get_object()
+        evidence = get_object_or_404(report.evidences.all(), public_id=public_id)
+        log_access(request, AccessLog.Action.DOWNLOAD_EVIDENCE, report, evidence)
+
+        position = (
+            list(report.evidences.order_by("created_at").values_list("pk", flat=True)).index(
+                evidence.pk
+            )
+            + 1
+        )
+        extension = Path(evidence.file.name).suffix.lstrip(".") or "bin"
+        response = FileResponse(
+            evidence.file.open("rb"),
+            as_attachment=True,
+            filename=f"preuve-{position}.{extension}",
+            content_type=evidence.mime or "application/octet-stream",
+        )
+        response["X-Content-Type-Options"] = "nosniff"
+        response["Cache-Control"] = "no-store"
+        return response
+
+
+class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
     """Vue globale des signalements pour l'équipe Mvugira."""
 
+    evidence_url_prefix = "admin"
     permission_classes = [IsAdminMvugira]
     queryset = (
         Report.objects.select_related("assigned_organization", "assigned_by", "reporter")
@@ -137,17 +178,20 @@ class AdminReportViewSet(viewsets.ReadOnlyModelViewSet):
             .get(pk=report.pk)
         )
         return Response(
-            AdminReportDetailSerializer(report, context={"request": request}).data
+            AdminReportDetailSerializer(
+                report, context={"request": request, "evidence_url_prefix": "admin"}
+            ).data
         )
 
 
-class PartnerReportViewSet(viewsets.ReadOnlyModelViewSet):
+class PartnerReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
     """Signalements assignés à l'organisation du partenaire connecté.
 
     Le filtrage par organisation dans ``get_queryset`` garantit l'étanchéité :
     un partenaire reçoit un 404 pour tout signalement d'une autre organisation.
     """
 
+    evidence_url_prefix = "partner"
     permission_classes = [IsPartner, IsAssignedPartner]
     serializer_class = PartnerReportSerializer
     search_fields = ["tracking_code", "description", "category"]
@@ -196,7 +240,9 @@ class PartnerReportViewSet(viewsets.ReadOnlyModelViewSet):
             .get(pk=report.pk)
         )
         return Response(
-            PartnerReportSerializer(report, context={"request": request}).data
+            PartnerReportSerializer(
+                report, context={"request": request, "evidence_url_prefix": "partner"}
+            ).data
         )
 
 
