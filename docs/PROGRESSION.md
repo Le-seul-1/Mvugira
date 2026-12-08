@@ -71,8 +71,8 @@ ECC **non installé volontairement** jusqu'à cette phase (lourd, conflit de hoo
   - `dab29ba` chore : dépôt remonté à la racine, frontend sous `Frontend/`
   - `4d925d5` chore : backend, docs et CLAUDE.md ajoutés
 - Vérifications secrets passées : 137 fichiers suivis, aucun `.env`, `.venv`, `db.sqlite3`, `media/` ni `node_modules` dans l'index, scan de secrets OK.
-- **Reste à faire** : pousser `bonheur-d` → `git push -u origin bonheur-d` (simulation `--dry-run` déjà OK, feu vert du porteur du projet attendu).
-- À trancher : sort de `Backend/db.sqlite3` et `Backend/media/evidence/` (déplacer dans `/tmp/opencode/` ou supprimer).
+- ✅ `bonheur-d` poussée sur GitHub (`git push -u origin bonheur-d`, 2026-12-08).
+- ✅ `Backend/db.sqlite3` (ancienne base SQLite de dev, non utilisée : le système tourne sur MySQL) et `Backend/media/evidence/` (4 images de test de 531 octets) déplacés dans `/tmp/opencode/mvugira-residual-backup/` — récupérables, rien ne les utilise.
 
 ## Points en suspens (hors plan)
 - Numéros d'urgence à afficher : **à fournir** par le porteur du projet (ne rien inventer).
