@@ -257,7 +257,7 @@ class AdminReportDetailSerializer(AdminReportListSerializer):
 
 class PartnerReportSerializer(serializers.ModelSerializer):
     evidences = EvidenceSerializer(many=True, read_only=True)
-    history = ReportStatusHistorySerializer(many=True, read_only=True)
+    history = serializers.SerializerMethodField()
     reporter_name = serializers.SerializerMethodField()
     reporter_contact = serializers.SerializerMethodField()
 
@@ -286,6 +286,23 @@ class PartnerReportSerializer(serializers.ModelSerializer):
         if obj.is_anonymous:
             return None
         return obj.reporter_name or None
+
+    def get_history(self, obj: Report) -> list[dict]:
+        """Historique visible d'un partenaire.
+
+        Tout est visible (statuts, dates), sauf la ``note`` d'une autre
+        organisation : elle est renvoyée à ``null``. Les notes de l'admin
+        (sans organisation d'auteur) restent lisibles.
+        """
+        request = self.context.get("request")
+        reader_org_id = getattr(getattr(request, "user", None), "organization_id", None)
+        entries = []
+        for item in obj.history.all():
+            entry = ReportStatusHistorySerializer(item, context=self.context).data
+            if item.author_organization_id and item.author_organization_id != reader_org_id:
+                entry["note"] = None
+            entries.append(entry)
+        return entries
 
     def get_reporter_contact(self, obj: Report) -> str | None:
         # Le contact n'est partagé que si la personne a explicitement consenti.
