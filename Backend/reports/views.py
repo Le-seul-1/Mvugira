@@ -5,6 +5,7 @@ from django.utils import timezone
 from pathlib import Path
 from rest_framework import viewsets
 from rest_framework.decorators import action
+from rest_framework.exceptions import ValidationError
 from rest_framework.generics import CreateAPIView, RetrieveAPIView
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
@@ -14,8 +15,9 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminMvugira, IsPartner
 
+from . import workflow
 from .audit import log_access
-from .models import AccessLog, Report, ReportStatusHistory
+from .models import AccessLog, Report
 from .permissions import IsAssignedPartner
 from .serializers import (
     AccessLogSerializer,
@@ -141,6 +143,21 @@ class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
         return Response(serializer.data)
 
     @action(detail=True, methods=["post"])
+    def reopen(self, request, pk=None):
+        """Rouvre un dossier clôturé (réservé à l'équipe Mvugira)."""
+        report = self.get_object()
+        try:
+            workflow.reopen(report, request.user, request.data.get("note", ""))
+        except workflow.TransitionError as exc:
+            raise ValidationError({"note": [str(exc)]}) from exc
+        report.refresh_from_db()
+        return Response(
+            AdminReportDetailSerializer(
+                report, context={"request": request, "evidence_url_prefix": "admin"}
+            ).data
+        )
+
+    @action(detail=True, methods=["post"])
     def assign(self, request, pk=None):
         """Assigne / transfère un signalement à une organisation partenaire."""
         report = self.get_object()
@@ -148,29 +165,25 @@ class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
         serializer.is_valid(raise_exception=True)
 
         organization = serializer.validated_data["organization"]
-        previous_status = report.status
+        note = serializer.validated_data.get("note", "")
         report.assigned_organization = organization
         report.assigned_by = request.user
         report.assigned_at = timezone.now()
-        if report.status == Report.Status.RECEIVED:
-            report.status = Report.Status.IN_PROGRESS
         report.save(
             update_fields=[
                 "assigned_organization",
                 "assigned_by",
                 "assigned_at",
-                "status",
                 "updated_at",
             ]
         )
-        ReportStatusHistory.objects.create(
-            report=report,
-            from_status=previous_status,
-            to_status=report.status,
-            note=serializer.validated_data.get("note", ""),
-            is_internal=False,
-            changed_by=request.user,
+        target_status = (
+            Report.Status.IN_PROGRESS if report.status == Report.Status.RECEIVED else None
         )
+        if target_status is None and not note.strip():
+            # Un transfert sans changement de statut reste historisé.
+            note = f"Dossier transféré à {organization.name}."
+        workflow.record_event(report, request.user, to_status=target_status, note=note)
         # On recharge l'instance : le prefetch_related de la liste est obsolète.
         report = (
             Report.objects.select_related("assigned_organization", "assigned_by", "reporter")
@@ -222,18 +235,18 @@ class PartnerReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet)
         report = self.get_object()
         serializer = ReportStatusUpdateSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
+        data = serializer.validated_data
 
-        previous_status = report.status
-        report.status = serializer.validated_data["status"]
-        report.save(update_fields=["status", "updated_at"])
-        ReportStatusHistory.objects.create(
-            report=report,
-            from_status=previous_status,
-            to_status=report.status,
-            note=serializer.validated_data.get("note", ""),
-            is_internal=False,
-            changed_by=request.user,
-        )
+        try:
+            workflow.record_event(
+                report,
+                request.user,
+                to_status=data.get("status"),
+                note=data.get("note", ""),
+                public_message=data.get("public_message", ""),
+            )
+        except workflow.TransitionError as exc:
+            raise ValidationError({"status": [str(exc)]}) from exc
         report = (
             Report.objects.select_related("assigned_organization")
             .prefetch_related("evidences", "history")

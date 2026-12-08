@@ -49,7 +49,7 @@ class ReportStatusHistorySerializer(serializers.ModelSerializer):
             "from_status",
             "to_status",
             "note",
-            "is_internal",
+            "public_message",
             "changed_by_name",
             "created_at",
         ]
@@ -162,7 +162,6 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
                     report=report,
                     from_status="",
                     to_status=Report.Status.RECEIVED,
-                    is_internal=False,
                 )
         except Exception:
             # Les fichiers écrits sur le disque ne sont pas annulés par la
@@ -198,9 +197,12 @@ class PublicTrackingSerializer(serializers.ModelSerializer):
         ]
 
     def get_history(self, obj: Report) -> list[dict]:
+        # On ne montre au public que les changements de statut et les messages
+        # destinés à la victime : jamais les notes internes.
         return [
             {"status": item.to_status, "at": item.created_at}
-            for item in obj.history.filter(is_internal=False).order_by("created_at")
+            for item in obj.history.order_by("created_at")
+            if item.public_message or item.from_status != item.to_status
         ]
 
     def get_assigned_organization_name(self, obj: Report) -> str | None:
@@ -324,16 +326,6 @@ class ReportAssignSerializer(serializers.Serializer):
 
 
 class ReportStatusUpdateSerializer(serializers.Serializer):
-    status = serializers.ChoiceField(choices=Report.Status.choices)
+    status = serializers.ChoiceField(choices=Report.Status.choices, required=False)
     note = serializers.CharField(required=False, allow_blank=True, max_length=2000)
-
-    def validate(self, attrs):
-        if attrs["status"] == Report.Status.RECEIVED:
-            raise serializers.ValidationError(
-                {"status": "Un partenaire ne peut pas remettre un dossier au statut « Reçu »."}
-            )
-        if attrs["status"] == Report.Status.CLOSED and not attrs.get("note", "").strip():
-            raise serializers.ValidationError(
-                {"note": "Une note est requise pour clôturer un signalement."}
-            )
-        return attrs
+    public_message = serializers.CharField(required=False, allow_blank=True, max_length=2000)

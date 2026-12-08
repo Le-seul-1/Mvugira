@@ -99,6 +99,7 @@ class Report(models.Model):
         related_name="assigned_reports",
     )
     assigned_at = models.DateTimeField("assigné le", null=True, blank=True)
+    closed_at = models.DateTimeField("clôturé le", null=True, blank=True)
 
     created_at = models.DateTimeField("créé le", auto_now_add=True)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
@@ -166,8 +167,8 @@ class Evidence(models.Model):
 class ReportStatusHistory(models.Model):
     """Journal d'évolution d'un signalement.
 
-    ``is_internal`` distingue les notes internes (partenaires / équipe) des
-    événements visibles par la victime via son code de suivi.
+    ``note`` est une note interne (jamais publique) ; ``public_message`` est le
+    message destiné à la victime, affiché via son code de suivi.
     """
 
     report = models.ForeignKey(
@@ -176,7 +177,15 @@ class ReportStatusHistory(models.Model):
     from_status = models.CharField("ancien statut", max_length=20, blank=True)
     to_status = models.CharField("nouveau statut", max_length=20, choices=Report.Status.choices)
     note = models.TextField("note interne", blank=True)
-    is_internal = models.BooleanField("note interne", default=True)
+    public_message = models.TextField("message à la victime", blank=True)
+    author_organization = models.ForeignKey(
+        PartnerOrganization,
+        verbose_name="organisation de l'auteur",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="status_changes",
+    )
     changed_by = models.ForeignKey(
         settings.AUTH_USER_MODEL,
         verbose_name="modifié par",
