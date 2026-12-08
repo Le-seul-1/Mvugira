@@ -9,6 +9,7 @@ import uuid
 
 from django.conf import settings
 from django.db import IntegrityError, models, transaction
+from django.utils import timezone
 
 from accounts.models import PartnerOrganization
 
@@ -17,9 +18,10 @@ from .services import generate_tracking_code
 
 
 def evidence_upload_to(instance: "Evidence", filename: str) -> str:
-    """Chemin opaque : le nom d'origine n'est jamais utilisé sur le disque."""
-    suffix = Path(filename).suffix.lower()[:10]
-    return f"evidence/{instance.report.tracking_code}/{uuid.uuid4().hex}{suffix}"
+    """Chemin opaque : ni nom d'origine ni code de suivi sur le disque."""
+    extension = Path(filename).suffix.lower().lstrip(".")
+    now = timezone.now()
+    return f"evidence/{now:%Y}/{now:%m}/{uuid.uuid4().hex}.{extension}"
 
 
 class Report(models.Model):
@@ -137,14 +139,14 @@ class Evidence(models.Model):
         IMAGE = "IMAGE", "Image"
         VIDEO = "VIDEO", "Vidéo"
         AUDIO = "AUDIO", "Audio"
-        DOCUMENT = "DOCUMENT", "Document"
 
+    public_id = models.UUIDField(default=uuid.uuid4, unique=True, editable=False)
     report = models.ForeignKey(
         Report, verbose_name="signalement", on_delete=models.CASCADE, related_name="evidences"
     )
     file = models.FileField("fichier", upload_to=evidence_upload_to)
     media_type = models.CharField(
-        "type de média", max_length=20, choices=MediaType.choices, default=MediaType.DOCUMENT
+        "type de média", max_length=20, choices=MediaType.choices, default=MediaType.IMAGE
     )
     original_name = models.CharField("nom d'origine", max_length=255, blank=True)
     size = models.PositiveBigIntegerField("taille (octets)", default=0)

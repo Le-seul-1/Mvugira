@@ -1,13 +1,14 @@
 from pathlib import Path
 
 from django.conf import settings
-from PIL import Image, UnidentifiedImageError
+from django.core.files.storage import default_storage
+from django.db import transaction
 from rest_framework import serializers
 
 from accounts.models import PartnerOrganization
 
+from .evidence import RejectedEvidence, sanitize
 from .models import Evidence, Report, ReportStatusHistory
-from .services import detect_media_type, strip_image_metadata
 
 MAX_EVIDENCES = 10
 
@@ -95,19 +96,6 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
                 raise serializers.ValidationError(
                     f"Le fichier « {uploaded.name} » dépasse la taille maximale de {limit_mb} Mo."
                 )
-            content_type = (getattr(uploaded, "content_type", "") or "").lower()
-            if content_type.startswith("image/"):
-                # Les formats non décodables (HEIC sans plugin, SVG…) ne peuvent
-                # pas être nettoyés de leurs métadonnées : on les refuse.
-                try:
-                    uploaded.seek(0)
-                    with Image.open(uploaded) as image:
-                        image.verify()
-                    uploaded.seek(0)
-                except (UnidentifiedImageError, OSError, ValueError):
-                    raise serializers.ValidationError(
-                        f"L'image « {uploaded.name} » est illisible ou dans un format non pris en charge."
-                    )
         return files
 
     def validate(self, attrs):
@@ -136,34 +124,47 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
         reporter_contact = (validated_data.pop("reporter_contact", "") or "").strip()
         consent = bool(validated_data.pop("consent_to_contact", False)) and bool(reporter_contact)
 
-        report = Report.objects.create(
-            reporter=user,
-            is_anonymous=is_anonymous,
-            reporter_name="" if is_anonymous else reporter_name,
-            reporter_contact=reporter_contact if consent else "",
-            consent_to_contact=consent,
-            **validated_data,
-        )
+        saved_files: list[str] = []
+        try:
+            # Tout ou rien : si une preuve est refusée, aucun rapport n'est créé.
+            with transaction.atomic():
+                report = Report.objects.create(
+                    reporter=user,
+                    is_anonymous=is_anonymous,
+                    reporter_name="" if is_anonymous else reporter_name,
+                    reporter_contact=reporter_contact if consent else "",
+                    consent_to_contact=consent,
+                    **validated_data,
+                )
 
-        for uploaded in files:
-            cleaned, stripped = strip_image_metadata(uploaded)
-            final = cleaned or uploaded
-            evidence = Evidence(
-                report=report,
-                original_name=Path(uploaded.name).name,
-                media_type=detect_media_type(getattr(uploaded, "content_type", ""), uploaded.name),
-                metadata_stripped=stripped,
-            )
-            evidence.file.save(Path(final.name).name, final, save=False)
-            evidence.size = evidence.file.size
-            evidence.save()
+                for uploaded in files:
+                    try:
+                        cleaned, media_type, _mime = sanitize(uploaded)
+                    except RejectedEvidence as exc:
+                        raise serializers.ValidationError({"evidences": str(exc)}) from exc
+                    evidence = Evidence(
+                        report=report,
+                        original_name=Path(uploaded.name).name,
+                        media_type=media_type,
+                        metadata_stripped=True,
+                    )
+                    evidence.file.save(cleaned.name, cleaned, save=False)
+                    saved_files.append(evidence.file.name)
+                    evidence.size = evidence.file.size
+                    evidence.save()
 
-        ReportStatusHistory.objects.create(
-            report=report,
-            from_status="",
-            to_status=Report.Status.RECEIVED,
-            is_internal=False,
-        )
+                ReportStatusHistory.objects.create(
+                    report=report,
+                    from_status="",
+                    to_status=Report.Status.RECEIVED,
+                    is_internal=False,
+                )
+        except Exception:
+            # Les fichiers écrits sur le disque ne sont pas annulés par la
+            # transaction base : on les supprime nous-mêmes.
+            for name in saved_files:
+                default_storage.delete(name)
+            raise
         return report
 
 
