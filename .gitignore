@@ -1,0 +1,4 @@
+# Fichiers locaux / artefacts de build (les .gitignore des sous-dossiers
+# complètent : Frontend/.gitignore et Backend/.gitignore).
+*.log
+.DS_Store

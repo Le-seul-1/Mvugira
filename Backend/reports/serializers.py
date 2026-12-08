@@ -1,0 +1,304 @@
+from pathlib import Path
+
+from django.conf import settings
+from PIL import Image, UnidentifiedImageError
+from rest_framework import serializers
+
+from accounts.models import PartnerOrganization
+
+from .models import Evidence, Report, ReportStatusHistory
+from .services import detect_media_type, strip_image_metadata
+
+MAX_EVIDENCES = 10
+
+
+class EvidenceSerializer(serializers.ModelSerializer):
+    url = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Evidence
+        fields = [
+            "id",
+            "media_type",
+            "original_name",
+            "size",
+            "metadata_stripped",
+            "url",
+            "created_at",
+        ]
+
+    def get_url(self, obj: Evidence) -> str | None:
+        if not obj.file:
+            return None
+        request = self.context.get("request")
+        return request.build_absolute_uri(obj.file.url) if request else obj.file.url
+
+
+class ReportStatusHistorySerializer(serializers.ModelSerializer):
+    changed_by_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = ReportStatusHistory
+        fields = [
+            "id",
+            "from_status",
+            "to_status",
+            "note",
+            "is_internal",
+            "changed_by_name",
+            "created_at",
+        ]
+
+    def get_changed_by_name(self, obj: ReportStatusHistory) -> str | None:
+        if not obj.changed_by:
+            return None
+        return obj.changed_by.full_name or obj.changed_by.username
+
+
+class PublicReportCreateSerializer(serializers.ModelSerializer):
+    """Création d'un signalement par un bénéficiaire, avec ou sans compte."""
+
+    evidences = serializers.ListField(
+        child=serializers.FileField(allow_empty_file=False),
+        write_only=True,
+        required=False,
+    )
+
+    class Meta:
+        model = Report
+        fields = [
+            "is_anonymous",
+            "reporter_name",
+            "reporter_contact",
+            "consent_to_contact",
+            "sector",
+            "category",
+            "description",
+            "province",
+            "commune",
+            "evidences",
+        ]
+        extra_kwargs = {
+            "description": {"max_length": 5000},
+            "category": {"max_length": 120},
+            "reporter_name": {"required": False, "allow_blank": True},
+            "reporter_contact": {"required": False, "allow_blank": True},
+        }
+
+    def validate_evidences(self, files):
+        if len(files) > MAX_EVIDENCES:
+            raise serializers.ValidationError(
+                f"Vous pouvez joindre au maximum {MAX_EVIDENCES} fichiers."
+            )
+        for uploaded in files:
+            if uploaded.size > settings.EVIDENCE_MAX_SIZE:
+                limit_mb = settings.EVIDENCE_MAX_SIZE // (1024 * 1024)
+                raise serializers.ValidationError(
+                    f"Le fichier « {uploaded.name} » dépasse la taille maximale de {limit_mb} Mo."
+                )
+            content_type = (getattr(uploaded, "content_type", "") or "").lower()
+            if content_type.startswith("image/"):
+                # Les formats non décodables (HEIC sans plugin, SVG…) ne peuvent
+                # pas être nettoyés de leurs métadonnées : on les refuse.
+                try:
+                    uploaded.seek(0)
+                    with Image.open(uploaded) as image:
+                        image.verify()
+                    uploaded.seek(0)
+                except (UnidentifiedImageError, OSError, ValueError):
+                    raise serializers.ValidationError(
+                        f"L'image « {uploaded.name} » est illisible ou dans un format non pris en charge."
+                    )
+        return files
+
+    def validate(self, attrs):
+        if not attrs.get("is_anonymous", True):
+            if not (attrs.get("reporter_name") or "").strip():
+                raise serializers.ValidationError(
+                    {"reporter_name": "Indiquez votre nom ou choisissez le mode anonyme."}
+                )
+        return attrs
+
+    def create(self, validated_data):
+        files = validated_data.pop("evidences", [])
+        request = self.context.get("request")
+        user = getattr(request, "user", None)
+        if user is not None and not user.is_authenticated:
+            user = None
+
+        is_anonymous = validated_data.pop("is_anonymous", True)
+        reporter_name = (validated_data.pop("reporter_name", "") or "").strip()
+        reporter_contact = (validated_data.pop("reporter_contact", "") or "").strip()
+        consent = bool(validated_data.pop("consent_to_contact", False)) and bool(reporter_contact)
+
+        report = Report.objects.create(
+            reporter=user,
+            is_anonymous=is_anonymous,
+            reporter_name="" if is_anonymous else reporter_name,
+            reporter_contact=reporter_contact,
+            consent_to_contact=consent,
+            **validated_data,
+        )
+
+        for uploaded in files:
+            cleaned, stripped = strip_image_metadata(uploaded)
+            final = cleaned or uploaded
+            evidence = Evidence(
+                report=report,
+                original_name=Path(uploaded.name).name,
+                media_type=detect_media_type(getattr(uploaded, "content_type", ""), uploaded.name),
+                metadata_stripped=stripped,
+            )
+            evidence.file.save(Path(final.name).name, final, save=False)
+            evidence.size = evidence.file.size
+            evidence.save()
+
+        ReportStatusHistory.objects.create(
+            report=report,
+            from_status="",
+            to_status=Report.Status.RECEIVED,
+            is_internal=False,
+        )
+        return report
+
+
+class PublicTrackingSerializer(serializers.ModelSerializer):
+    """Vue publique d'un signalement à partir du code de suivi.
+
+    Ne renvoie ni identité, ni description, ni notes internes.
+    """
+
+    history = serializers.SerializerMethodField()
+    assigned_organization_name = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = [
+            "tracking_code",
+            "status",
+            "sector",
+            "category",
+            "province",
+            "commune",
+            "assigned_organization_name",
+            "created_at",
+            "updated_at",
+            "history",
+        ]
+
+    def get_history(self, obj: Report) -> list[dict]:
+        return [
+            {"status": item.to_status, "at": item.created_at}
+            for item in obj.history.filter(is_internal=False).order_by("created_at")
+        ]
+
+    def get_assigned_organization_name(self, obj: Report) -> str | None:
+        return obj.assigned_organization.name if obj.assigned_organization else None
+
+
+class AdminReportListSerializer(serializers.ModelSerializer):
+    assigned_organization_name = serializers.CharField(
+        source="assigned_organization.name", read_only=True, default=None
+    )
+
+    class Meta:
+        model = Report
+        fields = [
+            "id",
+            "tracking_code",
+            "status",
+            "sector",
+            "category",
+            "province",
+            "commune",
+            "is_anonymous",
+            "assigned_organization",
+            "assigned_organization_name",
+            "created_at",
+            "updated_at",
+        ]
+
+
+class AdminReportDetailSerializer(AdminReportListSerializer):
+    evidences = EvidenceSerializer(many=True, read_only=True)
+    history = ReportStatusHistorySerializer(many=True, read_only=True)
+    assigned_by_name = serializers.SerializerMethodField()
+
+    class Meta(AdminReportListSerializer.Meta):
+        fields = AdminReportListSerializer.Meta.fields + [
+            "description",
+            "reporter_name",
+            "reporter_contact",
+            "consent_to_contact",
+            "assigned_by_name",
+            "assigned_at",
+            "evidences",
+            "history",
+        ]
+
+    def get_assigned_by_name(self, obj: Report) -> str | None:
+        if not obj.assigned_by:
+            return None
+        return obj.assigned_by.full_name or obj.assigned_by.username
+
+
+class PartnerReportSerializer(serializers.ModelSerializer):
+    evidences = EvidenceSerializer(many=True, read_only=True)
+    history = ReportStatusHistorySerializer(many=True, read_only=True)
+    reporter_name = serializers.SerializerMethodField()
+    reporter_contact = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Report
+        fields = [
+            "id",
+            "tracking_code",
+            "status",
+            "sector",
+            "category",
+            "description",
+            "province",
+            "commune",
+            "is_anonymous",
+            "reporter_name",
+            "reporter_contact",
+            "evidences",
+            "history",
+            "assigned_at",
+            "created_at",
+            "updated_at",
+        ]
+
+    def get_reporter_name(self, obj: Report) -> str | None:
+        if obj.is_anonymous:
+            return None
+        return obj.reporter_name or None
+
+    def get_reporter_contact(self, obj: Report) -> str | None:
+        # Le contact n'est partagé que si la personne a explicitement consenti.
+        if not obj.consent_to_contact:
+            return None
+        return obj.reporter_contact or None
+
+
+class ReportAssignSerializer(serializers.Serializer):
+    organization = serializers.PrimaryKeyRelatedField(
+        queryset=PartnerOrganization.objects.filter(is_active=True)
+    )
+    note = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+
+class ReportStatusUpdateSerializer(serializers.Serializer):
+    status = serializers.ChoiceField(choices=Report.Status.choices)
+    note = serializers.CharField(required=False, allow_blank=True, max_length=2000)
+
+    def validate(self, attrs):
+        if attrs["status"] == Report.Status.RECEIVED:
+            raise serializers.ValidationError(
+                {"status": "Un partenaire ne peut pas remettre un dossier au statut « Reçu »."}
+            )
+        if attrs["status"] == Report.Status.CLOSED and not attrs.get("note", "").strip():
+            raise serializers.ValidationError(
+                {"note": "Une note est requise pour clôturer un signalement."}
+            )
+        return attrs
