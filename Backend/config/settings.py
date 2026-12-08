@@ -30,14 +30,12 @@ def env_list(name: str, default: str = "") -> list[str]:
 
 
 # --- Sécurité --------------------------------------------------------------
-SECRET_KEY = os.getenv("DJANGO_SECRET_KEY", "dev-insecure-change-me")
-DEBUG = env_bool("DJANGO_DEBUG", True)
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+DEBUG = env_bool("DJANGO_DEBUG", False)
 ALLOWED_HOSTS = env_list(
     "DJANGO_ALLOWED_HOSTS",
-    "localhost,127.0.0.1,0.0.0.0,testserver",
+    "localhost,127.0.0.1,0.0.0.0",
 )
-if "testserver" not in ALLOWED_HOSTS:
-    ALLOWED_HOSTS.append("testserver")
 
 # --- Applications ----------------------------------------------------------
 INSTALLED_APPS = [
@@ -146,7 +144,16 @@ USE_TZ = True
 STATIC_URL = "static/"
 STATIC_ROOT = BASE_DIR / "staticfiles"
 MEDIA_URL = "media/"
-MEDIA_ROOT = BASE_DIR / "media"
+# Médias privés : jamais servis par le serveur web, uniquement via l'API.
+MEDIA_ROOT = BASE_DIR / "private_media"
+
+# Admin Django masqué par défaut (activé en dev via DJANGO_ADMIN_ENABLED).
+DJANGO_ADMIN_ENABLED = env_bool("DJANGO_ADMIN_ENABLED", False)
+
+# Clé de chiffrement au repos des données identifiantes (Fernet).
+FIELD_ENCRYPTION_KEY = os.environ["FIELD_ENCRYPTION_KEY"]
+# Conservation des dossiers clos avant effacement automatique.
+RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "730"))
 
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
@@ -181,6 +188,8 @@ REST_FRAMEWORK = {
         # Suivi par code : limite les tentatives d'énumération.
         "tracking": "20/min",
     },
+    # Aucun proxy de confiance : X-Forwarded-For est ignoré pour le throttling.
+    "NUM_PROXIES": int(os.getenv("DJANGO_NUM_PROXIES", "0")),
 }
 
 SIMPLE_JWT = {
@@ -205,3 +214,25 @@ CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = "DENY"
 SESSION_COOKIE_HTTPONLY = True
+
+if not DEBUG:
+    SECURE_SSL_REDIRECT = env_bool("DJANGO_SSL_REDIRECT", True)
+    SECURE_HSTS_SECONDS = 31536000
+    SECURE_HSTS_INCLUDE_SUBDOMAINS = True
+    SESSION_COOKIE_SECURE = True
+    CSRF_COOKIE_SECURE = True
+    if int(os.getenv("DJANGO_NUM_PROXIES", "0")) > 0:
+        SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")
+
+# --- E-mail ----------------------------------------------------------------
+# En dev (DEBUG) : affiché dans le terminal ; sinon SMTP via l'environnement.
+if DEBUG:
+    EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+else:
+    EMAIL_BACKEND = "django.core.mail.backends.smtp.EmailBackend"
+    EMAIL_HOST = os.getenv("EMAIL_HOST", "")
+    EMAIL_PORT = int(os.getenv("EMAIL_PORT", "587"))
+    EMAIL_HOST_USER = os.getenv("EMAIL_HOST_USER", "")
+    EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
+    EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
+DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@mvugira.local")

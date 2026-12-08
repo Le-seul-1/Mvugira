@@ -6,8 +6,8 @@ services:
     environment:
       MYSQL_DATABASE: mvugira
       MYSQL_USER: mvugira
-      MYSQL_PASSWORD: change-me
-      MYSQL_ROOT_PASSWORD: change-root-me
+      MYSQL_PASSWORD: ${DB_PASSWORD}
+      MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
     command:
       - --character-set-server=utf8mb4
       - --collation-server=utf8mb4_unicode_ci
@@ -16,7 +16,7 @@ services:
     volumes:
       - mvugira_mysql:/var/lib/mysql
     healthcheck:
-      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-pchange-root-me"]
+      test: ["CMD", "mysqladmin", "ping", "-h", "localhost", "-p${MYSQL_ROOT_PASSWORD}"]
       interval: 10s
       timeout: 5s
       retries: 10
