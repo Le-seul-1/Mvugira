@@ -35,6 +35,7 @@ class UserSerializer(serializers.ModelSerializer):
     organization_name = serializers.CharField(
         source="organization.name", read_only=True, default=None
     )
+    is_admin_mvugira = serializers.BooleanField(read_only=True)
 
     class Meta:
         model = User
@@ -49,9 +50,22 @@ class UserSerializer(serializers.ModelSerializer):
             "organization_name",
             "is_active",
             "is_staff",
+            "is_admin_mvugira",
             "date_joined",
         ]
         read_only_fields = ["id", "is_staff", "date_joined"]
+
+    def validate(self, attrs):
+        # Règle valable aussi en modification partielle (PATCH).
+        role = attrs.get("role", getattr(self.instance, "role", None))
+        organization = attrs.get(
+            "organization", getattr(self.instance, "organization", None)
+        )
+        if role == User.Role.PARTNER and not organization:
+            raise serializers.ValidationError(
+                {"organization": "Un compte partenaire doit être rattaché à une organisation."}
+            )
+        return attrs
 
 
 class UserCreateSerializer(serializers.ModelSerializer):
@@ -94,7 +108,6 @@ class MvugiraTokenObtainPairSerializer(TokenObtainPairSerializer):
     def get_token(cls, user):
         token = super().get_token(user)
         token["role"] = user.role
-        token["full_name"] = user.full_name or user.username
         return token
 
     def validate(self, attrs):

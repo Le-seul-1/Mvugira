@@ -187,6 +187,8 @@ REST_FRAMEWORK = {
         "reports": "10/min",
         # Suivi par code : limite les tentatives d'énumération.
         "tracking": "20/min",
+        # Connexion : limite les attaques par force brute.
+        "login": "10/min",
     },
     # Aucun proxy de confiance : X-Forwarded-For est ignoré pour le throttling.
     "NUM_PROXIES": int(os.getenv("DJANGO_NUM_PROXIES", "0")),
@@ -207,7 +209,7 @@ CORS_ALLOWED_ORIGINS = env_list(
     "http://localhost:3000,http://localhost:5173,"
     "http://127.0.0.1:3000,http://127.0.0.1:5173",
 )
-CORS_ALLOW_CREDENTIALS = False
+CORS_ALLOW_CREDENTIALS = True
 CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
 
 # En-têtes de sécurité (actifs hors DEBUG via le serveur/proxy).
