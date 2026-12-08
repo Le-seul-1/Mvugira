@@ -5,7 +5,10 @@ refusée (``RejectedEvidence``) plutôt que conservée brute.
 """
 from __future__ import annotations
 
+import subprocess
+import tempfile
 from io import BytesIO
+from pathlib import Path
 
 import filetype
 from django.core.files.base import ContentFile
@@ -79,10 +82,45 @@ def _sanitize_image(uploaded, extension: str) -> ContentFile:
 
 
 def _sanitize_av(uploaded, extension: str) -> ContentFile:
-    """Nettoyage audio/vidéo (implémenté à la tâche suivante du plan)."""
-    raise RejectedEvidence(
-        "Le nettoyage des fichiers audio et vidéo n'est pas encore disponible."
-    )
+    """Nettoyage audio/vidéo : ffmpeg recopie les flux sans aucune métadonnée."""
+    with tempfile.TemporaryDirectory() as tmp:
+        source = Path(tmp) / f"source.{extension}"
+        uploaded.seek(0)
+        source.write_bytes(uploaded.read())
+        cleaned = strip_av_metadata(str(source), extension)
+    return ContentFile(cleaned, name=f"preuve.{extension}")
+
+
+# Conteneur de sortie ffmpeg selon l'extension.
+_AV_FORMATS = {"mp3": "mp3", "m4a": "mp4", "ogg": "ogg", "mp4": "mp4"}
+
+
+def strip_av_metadata(src_path: str, ext: str) -> bytes:
+    """Recopie les flux sans métadonnées ; lève ``RejectedEvidence`` si impossible."""
+    output_format = _AV_FORMATS.get(ext)
+    if output_format is None:
+        raise RejectedEvidence("Format audio/vidéo non pris en charge.")
+
+    with tempfile.TemporaryDirectory() as tmp:
+        destination = Path(tmp) / f"propre.{ext}"
+        command = [
+            "ffmpeg", "-v", "error", "-i", src_path,
+            "-map", "0", "-map_metadata", "-1", "-map_chapters", "-1",
+            "-c", "copy", "-fflags", "+bitexact",
+            "-flags:v", "+bitexact", "-flags:a", "+bitexact",
+            "-f", output_format, str(destination),
+        ]
+        try:
+            subprocess.run(command, timeout=120, check=True, capture_output=True)
+        except (subprocess.SubprocessError, OSError) as exc:
+            raise RejectedEvidence(
+                "Le fichier audio/vidéo est illisible ou n'a pas pu être nettoyé."
+            ) from exc
+        if not destination.exists() or destination.stat().st_size == 0:
+            raise RejectedEvidence(
+                "Le fichier audio/vidéo est illisible ou n'a pas pu être nettoyé."
+            )
+        return destination.read_bytes()
 
 
 def sanitize(uploaded) -> tuple[ContentFile, str, str]:
