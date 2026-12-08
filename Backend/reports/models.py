@@ -1,0 +1,168 @@
+"""Modèles du domaine « signalement d'abus et de VBG ».
+
+Aucune notion de corruption ici : seuls les abus et violences basées sur le
+genre (harcèlement, violences physiques/sexuelles/psychologiques, abus de
+pouvoir, discrimination…) sont couverts.
+"""
+from pathlib import Path
+import uuid
+
+from django.conf import settings
+from django.db import models
+
+from accounts.models import PartnerOrganization
+
+from .services import generate_tracking_code
+
+
+def evidence_upload_to(instance: "Evidence", filename: str) -> str:
+    """Chemin opaque : le nom d'origine n'est jamais utilisé sur le disque."""
+    suffix = Path(filename).suffix.lower()[:10]
+    return f"evidence/{instance.report.tracking_code}/{uuid.uuid4().hex}{suffix}"
+
+
+class Report(models.Model):
+    class Status(models.TextChoices):
+        RECEIVED = "RECEIVED", "Reçu"
+        IN_PROGRESS = "IN_PROGRESS", "En cours"
+        REFERRED = "REFERRED", "Orienté"
+        CLOSED = "CLOSED", "Clôturé"
+
+    class Sector(models.TextChoices):
+        SCHOOL = "SCHOOL", "Milieu scolaire"
+        ACADEMIC = "ACADEMIC", "Milieu académique"
+        PROFESSIONAL = "PROFESSIONAL", "Milieu professionnel"
+        RELIGIOUS = "RELIGIOUS", "Milieu religieux"
+        COMMUNITY = "COMMUNITY", "Communauté"
+        OTHER = "OTHER", "Autre"
+
+    tracking_code = models.CharField(
+        "code de suivi", max_length=20, unique=True, editable=False, db_index=True
+    )
+
+    # Identité (facultative) — un signalement peut être totalement anonyme.
+    reporter = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="compte signalant",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="reports",
+    )
+    is_anonymous = models.BooleanField("anonyme", default=True)
+    reporter_name = models.CharField("nom du signalant", max_length=180, blank=True)
+    reporter_contact = models.CharField(
+        "contact du signalant", max_length=180, blank=True
+    )
+    consent_to_contact = models.BooleanField("accepte d'être recontacté", default=False)
+
+    sector = models.CharField(
+        "milieu", max_length=20, choices=Sector.choices, default=Sector.OTHER
+    )
+    category = models.CharField("catégorie", max_length=120)
+    description = models.TextField("description")
+    province = models.CharField("province", max_length=80, blank=True)
+    commune = models.CharField("commune", max_length=80, blank=True)
+
+    status = models.CharField(
+        "statut", max_length=20, choices=Status.choices, default=Status.RECEIVED
+    )
+    assigned_organization = models.ForeignKey(
+        PartnerOrganization,
+        verbose_name="organisation assignée",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="assigned_reports",
+    )
+    assigned_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="assigné par",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="assigned_reports",
+    )
+    assigned_at = models.DateTimeField("assigné le", null=True, blank=True)
+
+    created_at = models.DateTimeField("créé le", auto_now_add=True)
+    updated_at = models.DateTimeField("modifié le", auto_now=True)
+
+    class Meta:
+        verbose_name = "signalement"
+        verbose_name_plural = "signalements"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["status"]),
+            models.Index(fields=["assigned_organization"]),
+            models.Index(fields=["created_at"]),
+        ]
+
+    def save(self, *args, **kwargs):
+        if not self.tracking_code:
+            self.tracking_code = generate_tracking_code()
+        super().save(*args, **kwargs)
+
+    def __str__(self) -> str:
+        return f"{self.tracking_code} — {self.get_status_display()}"
+
+
+class Evidence(models.Model):
+    class MediaType(models.TextChoices):
+        IMAGE = "IMAGE", "Image"
+        VIDEO = "VIDEO", "Vidéo"
+        AUDIO = "AUDIO", "Audio"
+        DOCUMENT = "DOCUMENT", "Document"
+
+    report = models.ForeignKey(
+        Report, verbose_name="signalement", on_delete=models.CASCADE, related_name="evidences"
+    )
+    file = models.FileField("fichier", upload_to=evidence_upload_to)
+    media_type = models.CharField(
+        "type de média", max_length=20, choices=MediaType.choices, default=MediaType.DOCUMENT
+    )
+    original_name = models.CharField("nom d'origine", max_length=255, blank=True)
+    size = models.PositiveBigIntegerField("taille (octets)", default=0)
+    metadata_stripped = models.BooleanField("métadonnées nettoyées", default=False)
+    created_at = models.DateTimeField("ajouté le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "preuve"
+        verbose_name_plural = "preuves"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.original_name or self.file.name} ({self.get_media_type_display()})"
+
+
+class ReportStatusHistory(models.Model):
+    """Journal d'évolution d'un signalement.
+
+    ``is_internal`` distingue les notes internes (partenaires / équipe) des
+    événements visibles par la victime via son code de suivi.
+    """
+
+    report = models.ForeignKey(
+        Report, verbose_name="signalement", on_delete=models.CASCADE, related_name="history"
+    )
+    from_status = models.CharField("ancien statut", max_length=20, blank=True)
+    to_status = models.CharField("nouveau statut", max_length=20, choices=Report.Status.choices)
+    note = models.TextField("note interne", blank=True)
+    is_internal = models.BooleanField("note interne", default=True)
+    changed_by = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="modifié par",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="status_changes",
+    )
+    created_at = models.DateTimeField("créé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "historique de statut"
+        verbose_name_plural = "historiques de statut"
+        ordering = ["created_at"]
+
+    def __str__(self) -> str:
+        return f"{self.report.tracking_code}: {self.from_status or '—'} → {self.to_status}"
