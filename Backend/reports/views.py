@@ -1,3 +1,4 @@
+from django.db import transaction
 from django.db.models import Count
 from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
@@ -17,6 +18,7 @@ from accounts.permissions import IsAdminMvugira, IsPartner
 
 from . import workflow
 from .audit import log_access
+from .notifications import notify_assignment
 from .models import AccessLog, Report
 from .permissions import IsAssignedPartner
 from .serializers import (
@@ -170,11 +172,13 @@ class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
         report.assigned_organization = organization
         report.assigned_by = request.user
         report.assigned_at = timezone.now()
+        report.partner_seen_at = None
         report.save(
             update_fields=[
                 "assigned_organization",
                 "assigned_by",
                 "assigned_at",
+                "partner_seen_at",
                 "updated_at",
             ]
         )
@@ -185,6 +189,8 @@ class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
             # Un transfert sans changement de statut reste historisé.
             note = f"Dossier transféré à {organization.name}."
         workflow.record_event(report, request.user, to_status=target_status, note=note)
+        # L'e-mail ne doit partir que si l'assignation est bien enregistrée.
+        transaction.on_commit(lambda: notify_assignment(organization))
         # On recharge l'instance : le prefetch_related de la liste est obsolète.
         report = (
             Report.objects.select_related("assigned_organization", "assigned_by", "reporter")
@@ -226,6 +232,9 @@ class PartnerReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet)
 
     def retrieve(self, request, *args, **kwargs):
         report = self.get_object()
+        if report.partner_seen_at is None:
+            report.partner_seen_at = timezone.now()
+            report.save(update_fields=["partner_seen_at"])
         log_access(request, AccessLog.Action.VIEW_REPORT, report)
         serializer = self.get_serializer(report)
         return Response(serializer.data)
@@ -276,6 +285,26 @@ class AccessLogViewSet(viewsets.ReadOnlyModelViewSet):
         if user:
             queryset = queryset.filter(user_id=user)
         return queryset
+
+
+class PartnerStatsView(APIView):
+    """Compteur de dossiers non vus et répartition par statut (son organisation)."""
+
+    permission_classes = [IsPartner]
+
+    def get(self, request):
+        organization = request.user.organization
+        queryset = Report.objects.filter(assigned_organization=organization)
+        by_status = {
+            row["status"]: row["total"]
+            for row in queryset.values("status").annotate(total=Count("id"))
+        }
+        return Response(
+            {
+                "unseen": queryset.filter(partner_seen_at__isnull=True).count(),
+                "by_status": by_status,
+            }
+        )
 
 
 class AdminStatsView(APIView):

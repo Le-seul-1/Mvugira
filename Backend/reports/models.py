@@ -99,6 +99,7 @@ class Report(models.Model):
         related_name="assigned_reports",
     )
     assigned_at = models.DateTimeField("assigné le", null=True, blank=True)
+    partner_seen_at = models.DateTimeField("vu par le partenaire le", null=True, blank=True)
     closed_at = models.DateTimeField("clôturé le", null=True, blank=True)
 
     created_at = models.DateTimeField("créé le", auto_now_add=True)
