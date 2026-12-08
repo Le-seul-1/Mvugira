@@ -193,3 +193,50 @@ class ReportStatusHistory(models.Model):
 
     def __str__(self) -> str:
         return f"{self.report.tracking_code}: {self.from_status or '—'} → {self.to_status}"
+
+
+class AccessLog(models.Model):
+    """Trace de consultation d'un dossier ou d'une preuve (cahier §4)."""
+
+    class Action(models.TextChoices):
+        VIEW_REPORT = "VIEW_REPORT", "Consultation d'un dossier"
+        DOWNLOAD_EVIDENCE = "DOWNLOAD_EVIDENCE", "Téléchargement d'une preuve"
+
+    user = models.ForeignKey(
+        settings.AUTH_USER_MODEL,
+        verbose_name="utilisateur",
+        on_delete=models.PROTECT,
+        related_name="access_logs",
+    )
+    report = models.ForeignKey(
+        Report,
+        verbose_name="signalement",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="access_logs",
+    )
+    evidence = models.ForeignKey(
+        Evidence,
+        verbose_name="preuve",
+        null=True,
+        blank=True,
+        on_delete=models.SET_NULL,
+        related_name="access_logs",
+    )
+    action = models.CharField("action", max_length=30, choices=Action.choices)
+    ip = models.GenericIPAddressField("adresse IP", null=True, blank=True)
+    created_at = models.DateTimeField("créé le", auto_now_add=True)
+
+    class Meta:
+        verbose_name = "consultation"
+        verbose_name_plural = "consultations"
+        ordering = ["-created_at"]
+        indexes = [
+            models.Index(fields=["report"]),
+            models.Index(fields=["user"]),
+            models.Index(fields=["created_at"]),
+        ]
+
+    def __str__(self) -> str:
+        return f"{self.user} a consulté {self.report_id or self.evidence_id} ({self.action})"

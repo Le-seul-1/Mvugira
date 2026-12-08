@@ -8,7 +8,7 @@ from rest_framework import serializers
 from accounts.models import PartnerOrganization
 
 from .evidence import RejectedEvidence, sanitize
-from .models import Evidence, Report, ReportStatusHistory
+from .models import AccessLog, Evidence, Report, ReportStatusHistory
 
 MAX_EVIDENCES = 10
 
@@ -285,6 +285,30 @@ class PartnerReportSerializer(serializers.ModelSerializer):
         if not obj.consent_to_contact:
             return None
         return obj.reporter_contact or None
+
+
+class AccessLogSerializer(serializers.ModelSerializer):
+    user_name = serializers.SerializerMethodField()
+    tracking_code = serializers.CharField(
+        source="report.tracking_code", read_only=True, default=None
+    )
+
+    class Meta:
+        model = AccessLog
+        fields = [
+            "id",
+            "user",
+            "user_name",
+            "report",
+            "tracking_code",
+            "evidence",
+            "action",
+            "ip",
+            "created_at",
+        ]
+
+    def get_user_name(self, obj: AccessLog) -> str:
+        return obj.user.full_name or obj.user.username
 
 
 class ReportAssignSerializer(serializers.Serializer):

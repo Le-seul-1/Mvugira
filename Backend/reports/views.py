@@ -12,9 +12,11 @@ from rest_framework.views import APIView
 
 from accounts.permissions import IsAdminMvugira, IsPartner
 
-from .models import Report, ReportStatusHistory
+from .audit import log_access
+from .models import AccessLog, Report, ReportStatusHistory
 from .permissions import IsAssignedPartner
 from .serializers import (
+    AccessLogSerializer,
     AdminReportDetailSerializer,
     AdminReportListSerializer,
     PartnerReportSerializer,
@@ -91,6 +93,12 @@ class AdminReportViewSet(viewsets.ReadOnlyModelViewSet):
             return AdminReportDetailSerializer
         return AdminReportListSerializer
 
+    def retrieve(self, request, *args, **kwargs):
+        report = self.get_object()
+        log_access(request, AccessLog.Action.VIEW_REPORT, report)
+        serializer = self.get_serializer(report)
+        return Response(serializer.data)
+
     @action(detail=True, methods=["post"])
     def assign(self, request, pk=None):
         """Assigne / transfère un signalement à une organisation partenaire."""
@@ -158,6 +166,12 @@ class PartnerReportViewSet(viewsets.ReadOnlyModelViewSet):
             queryset = queryset.filter(status=status_param)
         return queryset
 
+    def retrieve(self, request, *args, **kwargs):
+        report = self.get_object()
+        log_access(request, AccessLog.Action.VIEW_REPORT, report)
+        serializer = self.get_serializer(report)
+        return Response(serializer.data)
+
     @action(detail=True, methods=["post"], url_path="status")
     def update_status(self, request, pk=None):
         """Met à jour le statut de prise en charge avec une note interne."""
@@ -184,6 +198,24 @@ class PartnerReportViewSet(viewsets.ReadOnlyModelViewSet):
         return Response(
             PartnerReportSerializer(report, context={"request": request}).data
         )
+
+
+class AccessLogViewSet(viewsets.ReadOnlyModelViewSet):
+    """Journal des consultations, réservé à l'équipe Mvugira."""
+
+    permission_classes = [IsAdminMvugira]
+    serializer_class = AccessLogSerializer
+    queryset = AccessLog.objects.select_related("user", "report", "evidence")
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        report = self.request.query_params.get("report")
+        if report:
+            queryset = queryset.filter(report_id=report)
+        user = self.request.query_params.get("user")
+        if user:
+            queryset = queryset.filter(user_id=user)
+        return queryset
 
 
 class AdminStatsView(APIView):
