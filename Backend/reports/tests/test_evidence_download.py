@@ -9,7 +9,7 @@ from PIL import Image
 from rest_framework.test import APITestCase
 
 from ..models import AccessLog, Report
-from .base import make_partner
+from .base import PrivateMediaTestMixin, make_partner
 
 
 def jpeg_bytes() -> bytes:
@@ -18,7 +18,7 @@ def jpeg_bytes() -> bytes:
     return buffer.getvalue()
 
 
-class EvidenceDownloadTests(APITestCase):
+class EvidenceDownloadTests(PrivateMediaTestMixin, APITestCase):
     def setUp(self):
         cache.clear()
         self.partner, self.org = make_partner("Org A")
