@@ -101,6 +101,7 @@ class Report(models.Model):
     assigned_at = models.DateTimeField("assigné le", null=True, blank=True)
     partner_seen_at = models.DateTimeField("vu par le partenaire le", null=True, blank=True)
     closed_at = models.DateTimeField("clôturé le", null=True, blank=True)
+    purged_at = models.DateTimeField("purgé le", null=True, blank=True)
 
     created_at = models.DateTimeField("créé le", auto_now_add=True)
     updated_at = models.DateTimeField("modifié le", auto_now=True)
