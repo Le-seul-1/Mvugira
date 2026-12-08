@@ -39,3 +39,24 @@ Si deux compétences te donnent des instructions contradictoires, applique cette
 2. **Design UI** = UI/UX Pro Max (design system) puis Taste (qualité visuelle)
 3. **Code & Tests** = Superpowers
 4. **Sécurité & Stack technique** = ECC
+
+---
+
+## ÉTAT D'INSTALLATION DES SKILLS (OpenCode)
+
+Installation **globale** : `~/.config/opencode/skills/` (symlinks) + plugin via `~/.config/opencode/opencode.json`.
+
+| Skill (repo) | Phase | État | Emplacement / version |
+|---|---|---|---|
+| [mattpocock/skills](https://github.com/mattpocock/skills) | 1 — Cadrage | ✅ installé | `skill-repos/mattpocock-skills/` (grilling, to-spec, to-tickets, implement, tdd, code-review, domain-modeling, codebase-design…) |
+| [obra/superpowers](https://github.com/obra/superpowers) | 2 — Plan & exécution | ✅ installé | plugin `superpowers@git+…#v7.0.2` (brainstorming, writing-plans, TDD, subagent-driven-development, code-review…) |
+| [nextlevelbuilder/ui-ux-pro-max-skill](https://github.com/nextlevelbuilder/ui-ux-pro-max-skill) | 1 bis — Design system | ✅ installé | skills globaux `ui-ux-pro-max`, `design-system`, `ui-styling` |
+| [Leonxlnx/taste-skill](https://github.com/Leonxlnx/taste-skill) | 1 bis — Qualité visuelle | ✅ installé | skill global `design-taste-frontend` (vérification navigateur : Node 22+, Chromium) |
+| [affaan-m/ecc](https://github.com/affaan-m/ecc) | 3 — Sécurité | ⛔ non installé (volontairement) | voir ci-dessous |
+
+**Désactivation ECC (phase 3)** : ECC est lourd (~50k tokens/session, 328 skills, hooks) et interfère avec le workflow TDD de Superpowers. Pour l'activer plus tard :
+1. `npm install ecc-universal`
+2. ajouter `"plugin": ["ecc-universal"]` dans `~/.config/opencode/opencode.json` (ou copier ses `.opencode/{commands,instructions,agents}` dans le projet)
+3. le retirer de la config à la fin de la phase 3.
+
+**Règle de rotation** : un seul « famille » de skills de cadrage à la fois (ne pas charger grilling ET brainstorming ensemble).

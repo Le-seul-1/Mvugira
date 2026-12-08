@@ -29,7 +29,8 @@
 - [x] Plan backend rédigé
 - [ ] « plan ok » du porteur du projet sur le plan backend
 - [x] `ffmpeg` installé (vérifié le 2026-12-08)
-- [ ] Réorganisation git validée puis effectuée — voir section « Dépôt git » ci-dessous
+- [x] Réorganisation git effectuée (dépôt remonté à la racine) — voir section « Dépôt git » ci-dessous
+- [x] Skills OpenCode installés (mattpocock, superpowers, ui-ux-pro-max, taste) — voir `CLAUDE.md`
 
 ### Phase 2 — Backend (mode subagent-driven, tâches **séquentielles**)
 Pour chaque tâche : test qui échoue → code → tests verts → relecture par un agent → commit → push sur `bonheur-d` → **mise à jour de ce fichier**.
@@ -62,11 +63,16 @@ Nouveaux éléments à designer puis faire valider : gestion des comptes partena
 Plan à écrire **après** la Phase 1 bis et la fin du backend (il dépend des changements d'API documentés en tâche 15).
 
 ### Phase 3 — Audit sécurité ECC ⬜
-Demander au porteur du projet : `claude plugin enable ecc@ecc` + redémarrage ; à la fin : `claude plugin disable ecc@ecc`.
+ECC **non installé volontairement** jusqu'à cette phase (lourd, conflit de hooks avec Superpowers). Procédure exacte documentée dans `CLAUDE.md` (section « État d'installation des skills »).
 
 ## Dépôt git
-- État actuel : le dépôt est dans `Frontend/` (remote `github.com/Le-seul-1/Mvugira`), branche locale `bonheur-d` (pas encore poussée, au même niveau que `main`). Beaucoup de changements frontend non commités.
-- Proposition en attente de validation : déplacer le dépôt à la racine `Mvugira/` sur `bonheur-d` (le frontend dans `Frontend/`, le backend dans `Backend/`), sans toucher `main`. Ajouter `private_media/` à `Backend/.gitignore` et vérifier qu'aucun secret n'est envoyé avant le premier push.
+- État actuel : dépôt remonté à la racine `Mvugira/` (remote `github.com/Le-seul-1/Mvugira`). Branche `bonheur-d` = `4d925d5`, **3 commits en avance sur `main`** (`main` = `0d4df1a`, intacte) :
+  - `a49db68` feat(frontend) : espaces admin/partenaire, suivi par code, i18n, quick exit
+  - `dab29ba` chore : dépôt remonté à la racine, frontend sous `Frontend/`
+  - `4d925d5` chore : backend, docs et CLAUDE.md ajoutés
+- Vérifications secrets passées : 137 fichiers suivis, aucun `.env`, `.venv`, `db.sqlite3`, `media/` ni `node_modules` dans l'index, scan de secrets OK.
+- **Reste à faire** : pousser `bonheur-d` → `git push -u origin bonheur-d` (simulation `--dry-run` déjà OK, feu vert du porteur du projet attendu).
+- À trancher : sort de `Backend/db.sqlite3` et `Backend/media/evidence/` (déplacer dans `/tmp/opencode/` ou supprimer).
 
 ## Points en suspens (hors plan)
 - Numéros d'urgence à afficher : **à fournir** par le porteur du projet (ne rien inventer).
@@ -75,3 +81,4 @@ Demander au porteur du projet : `claude plugin enable ecc@ecc` + redémarrage ; 
 
 ## Journal
 - 2026-12-08 — Audit, cadrage, cahier des charges validé, MySQL branché, plan backend rédigé, fichier de progression créé.
+- 2026-12-08 — Dépôt git remonté à la racine (3 commits sur `bonheur-d`, secrets vérés, `main` intacte) ; skills OpenCode installés (mattpocock déjà présent, superpowers v7.0.2 en plugin, ui-ux-pro-max + taste en symlinks globaux, ECC reporté en phase 3) ; push `bonheur-d` prêt, en attente du feu vert.
