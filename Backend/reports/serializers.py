@@ -175,38 +175,33 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
 class PublicTrackingSerializer(serializers.ModelSerializer):
     """Vue publique d'un signalement à partir du code de suivi.
 
-    Ne renvoie ni identité, ni description, ni notes internes.
+    Ne renvoie ni identité, ni description, ni notes internes, ni organisation.
     """
 
+    handled_by_partner = serializers.SerializerMethodField()
     history = serializers.SerializerMethodField()
-    assigned_organization_name = serializers.SerializerMethodField()
 
     class Meta:
         model = Report
         fields = [
             "tracking_code",
             "status",
-            "sector",
-            "category",
-            "province",
-            "commune",
-            "assigned_organization_name",
+            "handled_by_partner",
             "created_at",
             "updated_at",
             "history",
         ]
 
+    def get_handled_by_partner(self, obj: Report) -> bool:
+        return obj.assigned_organization_id is not None
+
     def get_history(self, obj: Report) -> list[dict]:
-        # On ne montre au public que les changements de statut et les messages
-        # destinés à la victime : jamais les notes internes.
+        # Uniquement les changements de statut et les messages à la victime.
         return [
-            {"status": item.to_status, "at": item.created_at}
+            {"status": item.to_status, "at": item.created_at, "message": item.public_message}
             for item in obj.history.order_by("created_at")
             if item.public_message or item.from_status != item.to_status
         ]
-
-    def get_assigned_organization_name(self, obj: Report) -> str | None:
-        return obj.assigned_organization.name if obj.assigned_organization else None
 
 
 class AdminReportListSerializer(serializers.ModelSerializer):

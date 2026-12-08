@@ -39,7 +39,9 @@ class PublicReportApiTests(PrivateMediaTestMixin, APITestCase):
         self.assertEqual(response.status_code, 201, response.data)
         code = response.data["tracking_code"]
 
-        follow_up = self.client.get(f"/api/public/reports/track/{code}/")
+        follow_up = self.client.post(
+            "/api/public/reports/track/", {"tracking_code": code}, format="json"
+        )
         self.assertEqual(follow_up.status_code, 200)
         self.assertEqual(follow_up.data["status"], "RECEIVED")
         # Aucune donnée personnelle ne doit fuiter dans le suivi public.

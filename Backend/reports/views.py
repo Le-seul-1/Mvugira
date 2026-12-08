@@ -1,12 +1,12 @@
 from django.db.models import Count
-from django.http import FileResponse
+from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from pathlib import Path
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
-from rest_framework.generics import CreateAPIView, RetrieveAPIView
+from rest_framework.generics import CreateAPIView
 from rest_framework.parsers import FormParser, JSONParser, MultiPartParser
 from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
@@ -50,22 +50,23 @@ class PublicReportCreateView(CreateAPIView):
         )
 
 
-class PublicReportTrackView(RetrieveAPIView):
-    """Suivi anonyme par code — ne divulgue aucune donnée personnelle."""
+class PublicReportTrackView(APIView):
+    """Suivi anonyme par code (POST) — ne divulgue aucune donnée personnelle."""
 
     permission_classes = [AllowAny]
     authentication_classes = []
-    serializer_class = PublicTrackingSerializer
     throttle_classes = [ScopedRateThrottle]
     throttle_scope = "tracking"
-    queryset = (
-        Report.objects.select_related("assigned_organization")
-        .prefetch_related("history")
-    )
 
-    def get_object(self):
-        code = self.kwargs["tracking_code"].strip().upper()
-        return get_object_or_404(self.get_queryset(), tracking_code=code)
+    def post(self, request):
+        code = str(request.data.get("tracking_code", "")).strip().upper()
+        if not code:
+            raise Http404
+        report = get_object_or_404(
+            Report.objects.select_related("assigned_organization").prefetch_related("history"),
+            tracking_code=code,
+        )
+        return Response(PublicTrackingSerializer(report).data)
 
 
 class EvidenceDownloadMixin:
