@@ -1,180 +1,165 @@
-# 🗣️ Mvugira - Votre voix compte
+# 🗣️ Mvugira — Votre voix compte
 
-[![License: MIT](https://img.shields.io/badge/License-MIT-yellow.svg)](https://opensource.org/licenses/MIT)
-[![Node.js Version](https://img.shields.io/badge/node-%3E%3D18.0.0-brightgreen)](https://nodejs.org/)
-[![React](https://img.shields.io/badge/React-19.2.0-blue)](https://reactjs.org/)
-[![TanStack Start](https://img.shields.io/badge/TanStack%20Start-1.167.50-orange)](https://tanstack.com/start)
+Plateforme mobile-first permettant aux jeunes du Burundi de **signaler les abus
+et les violences basées sur le genre (VBG)** en toute sécurité : harcèlement,
+violences physiques, sexuelles ou psychologiques, abus de pouvoir,
+discrimination.
 
-## 📖 À propos
+Le signalement peut être **totalement anonyme**. Un code de suivi
+(`MVG-XXXX-XXXX`) permet de consulter l'avancement sans compte.
 
-**Mvugira** est une plateforme mobile-first conçue pour les jeunes du Burundi, leur permettant de signaler les abus et la corruption en toute sécurité. Notre mission est de promouvoir la paix, la justice et la transparence en donnant une voix à ceux qui en ont besoin.
-
-### 🎯 Objectifs
-
-- 🛡️ Offrir un canal sécurisé pour signaler les abus et la corruption
-- 🤝 Promouvoir la paix et la justice sociale
-- 📱 Fournir une interface mobile-first accessible à tous
-- 🔒 Garantir l'anonymat et la sécurité des utilisateurs
+> Ce projet ne traite **que** les abus et VBG. Aucune fonctionnalité « corruption ».
 
 ## ✨ Fonctionnalités
 
-- 📍 Carte interactive du Burundi pour localiser les signalements
-- 🔐 Système de signalement anonyme et sécurisé
-- 📊 Visualisation des données de signalement
-- 🌐 Interface multilingue (Français, Kirundi)
-- 📱 Design responsive optimisé pour mobile
-- 🎨 Interface moderne avec Tailwind CSS et shadcn/ui
+### Espace bénéficiaire (public)
 
-## 🚀 Technologies utilisées
+- Formulaire de signalement en 4 étapes : type d'abus → milieu → faits → identité.
+- Dépôt optionnel de preuves (images, vidéos, audio, documents).
+- Mode anonyme par défaut, ou identifié avec consentement de recontact.
+- Écran de confirmation avec code de suivi copiable.
+- Suivi par code : statut, organisation en charge, historique public.
+- Bouton **Sortie rapide** permanent qui efface le stockage local et redirige
+  vers une page neutre.
+- Interface en **Kirundi**, **Français** et **Anglais**.
 
-### Frontend
-- **React 19.2.0** - Bibliothèque UI moderne
-- **TanStack Start** - Framework full-stack React
-- **TanStack Router** - Routage type-safe
-- **TanStack Query** - Gestion d'état serveur
-- **Tailwind CSS 4.2.1** - Framework CSS utility-first
-- **shadcn/ui** - Composants UI réutilisables
-- **Lucide React** - Icônes modernes
+### Tableau de bord Mvugira (`ADMIN_MVUGIRA`)
 
-### Build & Dev Tools
-- **Vite 8.0.16** - Build tool ultra-rapide
-- **TypeScript 5.8.3** - Typage statique
-- **ESLint & Prettier** - Qualité et formatage du code
-- **Nitro** - Serveur de production
+- Vue globale de tous les signalements avec recherche, filtre par statut et
+  filtre « non assignés ».
+- Statistiques : total, non assignés, répartition par statut, partenaires actifs.
+- Détail complet : description, signalant (ou anonyme), consentement, preuves,
+  historique.
+- Assignation / transfert à une organisation partenaire avec note.
+- Gestion des organisations partenaires (création, activation/désactivation).
+
+### Espace partenaire (`PARTNER`)
+
+- Uniquement les signalements assignés à **son** organisation.
+- Détail du dossier et contact visible seulement si la personne a consenti.
+- Mise à jour du statut : Reçu, En cours, Orienté, Clôturé.
+- Notes internes et journal d'historique.
+
+## 🧱 Stack
+
+- **React 19** + **TanStack Start / Router**
+- **Tailwind CSS 4** + composants shadcn/ui
+- **Axios** avec intercepteurs JWT (refresh automatique)
+- **react-i18next** (Kirundi `rn`, Français `fr`, Anglais `en`)
+- **Lucide React** pour les icônes
+- API : **Django REST Framework** + MySQL (`utf8mb4`) — voir `../Backend/README.md`
 
 ## 📋 Prérequis
 
-- Node.js >= 18.0.0
-- npm >= 9.0.0
+- Node.js >= 18, npm >= 9
+- L'API Mvugira démarrée sur `http://127.0.0.1:8000`
 
 ## 🛠️ Installation
 
-1. **Cloner le dépôt**
-```bash
-git clone https://github.com/Le-seul-1/Mvugira.git
-cd Mvugira
-```
-
-2. **Installer les dépendances**
 ```bash
 npm install
-```
-
-3. **Lancer le serveur de développement**
-```bash
+cp .env.example .env   # si absent, créer le fichier
 npm run dev
 ```
 
-L'application sera accessible sur `http://localhost:5173/`
-
-## 📜 Scripts disponibles
-
-```bash
-# Développement
-npm run dev          # Démarre le serveur de développement
-
-# Build
-npm run build        # Build de production
-npm run build:dev    # Build de développement
-
-# Preview
-npm run preview      # Prévisualise le build de production
-
-# Qualité du code
-npm run lint         # Vérifie le code avec ESLint
-npm run format       # Formate le code avec Prettier
-```
-
-## 📁 Structure du projet
-
-```
-Mvugira/
-├── public/              # Fichiers statiques
-│   └── mvugira/        # Application Mvugira standalone
-├── src/
-│   ├── components/     # Composants React réutilisables
-│   │   └── ui/        # Composants UI shadcn
-│   ├── hooks/         # Hooks React personnalisés
-│   ├── lib/           # Utilitaires et helpers
-│   ├── routes/        # Routes de l'application
-│   ├── router.tsx     # Configuration du routeur
-│   ├── server.ts      # Point d'entrée serveur
-│   └── styles.css     # Styles globaux
-├── vite.config.ts     # Configuration Vite
-├── tsconfig.json      # Configuration TypeScript
-└── package.json       # Dépendances et scripts
-```
-
-## 🔧 Configuration
+L'application est accessible sur **http://localhost:3000**.
 
 ### Variables d'environnement
 
-Créez un fichier `.env` à la racine du projet :
-
 ```env
-# Configuration de l'application
-VITE_APP_NAME=Mvugira
-VITE_APP_URL=http://localhost:5173
+# URL de base de l'API (sans slash final)
+VITE_API_URL=http://127.0.0.1:8000/api
 
-# Configuration API (à adapter selon vos besoins)
-# VITE_API_URL=https://api.mvugira.bi
+# Destination du bouton « Sortie rapide »
+VITE_QUICK_EXIT_URL=https://www.google.com
 ```
 
-## 🚢 Déploiement
+## 📜 Scripts
 
-### Build de production
+```bash
+npm run dev          # Serveur de développement (port 3000)
+npm run build        # Build de production
+npm run preview      # Prévisualisation du build
+npm run lint         # ESLint
+npm run format       # Prettier
+```
+
+## 📁 Structure
+
+```
+src/
+├── components/
+│   ├── ui/                 # Composants shadcn/ui
+│   ├── AppHeader.tsx       # En-tête public
+│   ├── StaffLayout.tsx     # En-tête des espaces staff
+│   ├── PartnerDashboard.tsx
+│   ├── ProtectedRoute.tsx  # Garde JWT + rôle
+│   ├── QuickExit.tsx       # Sortie rapide permanente
+│   ├── LanguageSwitcher.tsx
+│   └── StatusBadge.tsx
+├── data/burundi.json       # Provinces / communes
+├── lib/
+│   ├── api.ts              # Axios + refresh JWT
+│   ├── auth.tsx            # Contexte d'authentification
+│   ├── i18n.ts             # Configuration i18next
+│   ├── reportOptions.ts    # Catégories, milieux, statuts
+│   ├── burundi.ts          # Accès au découpage administratif
+│   ├── format.ts           # Dates, tailles, libellés
+│   └── types.ts            # Types partagés avec l'API
+├── locales/                # fr.ts, en.ts, rn.ts
+└── routes/
+    ├── __root.tsx          # Shell, AuthProvider, Quick Exit
+    ├── index.tsx           # Accueil
+    ├── report.tsx          # Formulaire de signalement
+    ├── track.tsx           # Suivi par code
+    ├── login.tsx           # Connexion staff
+    ├── admin.tsx           # Layout équipe Mvugira
+    ├── admin.index.tsx     # Dashboard signalements
+    ├── admin.partners.tsx  # Organisations partenaires
+    └── partner.tsx         # Dashboard partenaire
+```
+
+## 🔐 Routes et accès
+
+| Route | Accès |
+| --- | --- |
+| `/` | Public |
+| `/report` | Public (aucun compte requis) |
+| `/track` | Public (code de suivi) |
+| `/login` | Public |
+| `/admin`, `/admin/partners` | `ADMIN_MVUGIRA` (ou superuser) |
+| `/partner` | `PARTNER` rattaché à une organisation active |
+
+Une session expirée est rafraîchie automatiquement ; en cas d'échec, la
+personne est renvoyée vers `/login`.
+
+## 🌍 Langues
+
+La langue choisie est mémorisée dans `localStorage`. Les traductions Kirundi
+(`src/locales/rn.ts`) sont une **base de travail** à relire par un locuteur
+natif ; les clés manquantes retombent automatiquement sur le français.
+
+## 🚢 Déploiement
 
 ```bash
 npm run build
 ```
 
-Les fichiers de production seront générés dans le dossier `.output/`.
-
-### Déploiement sur Vercel/Netlify
-
-Le projet est compatible avec les plateformes de déploiement modernes :
-
-1. Connectez votre dépôt GitHub
-2. Configurez les variables d'environnement
-3. Déployez automatiquement à chaque push
+Configurer `VITE_API_URL` vers l'API de production, autoriser l'origine du
+frontend dans `CORS_ALLOWED_ORIGINS` côté backend, et servir le build via
+Nitro/Vercel/Netlify.
 
 ## 🤝 Contribution
 
-Les contributions sont les bienvenues ! Pour contribuer :
+1. Forkez le dépôt.
+2. Créez une branche (`git checkout -b feature/ma-fonctionnalite`).
+3. Vérifiez `npm run lint` et `npx tsc --noEmit`.
+4. Ouvrez une Pull Request.
 
-1. Forkez le projet
-2. Créez une branche pour votre fonctionnalité (`git checkout -b feature/AmazingFeature`)
-3. Committez vos changements (`git commit -m 'Add some AmazingFeature'`)
-4. Poussez vers la branche (`git push origin feature/AmazingFeature`)
-5. Ouvrez une Pull Request
+## 📝 Licence
 
-### Guidelines de contribution
-
-- Suivez les conventions de code existantes
-- Écrivez des messages de commit clairs et descriptifs
-- Testez vos modifications avant de soumettre
-- Mettez à jour la documentation si nécessaire
-
-## 📝 License
-
-Ce projet est sous licence MIT. Voir le fichier [LICENSE](LICENSE) pour plus de détails.
-
-## 👥 Auteurs
-
-- **Équipe Mvugira** - *Développement initial*
-
-## 🙏 Remerciements
-
-- Merci à tous les contributeurs qui ont participé à ce projet
-- Merci à la communauté open-source pour les outils et bibliothèques utilisés
-- Merci aux jeunes du Burundi pour leur confiance et leur engagement
-
-## 📞 Contact
-
-Pour toute question ou suggestion, n'hésitez pas à :
-- Ouvrir une issue sur GitHub
-- Nous contacter via [votre email de contact]
+MIT — voir [LICENSE](LICENSE).
 
 ---
 
-**Mvugira** - *Votre voix compte pour un Burundi meilleur* 🇧🇮
+**Mvugira** — *Votre voix compte pour un Burundi meilleur* 🇧🇮
