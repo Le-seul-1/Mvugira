@@ -134,3 +134,20 @@ Double authentification, complément de dossier par la victime, choix d'héberge
 | Q10 | Notifications victime | **Aucune notification push.** Mise à jour à l'ouverture de l'app + badge interne. |
 | Q11 | Notifications équipe/partenaires | **Cloche + compteur** dans les tableaux de bord + e-mail neutre existant. L'équipe est notifiée quand un partenaire **modifie son profil ou ses tags**. |
 | Q12 | Identifiants partenaires | Mot de passe **provisoire généré**, **changement obligatoire** à la 1re connexion ; transmis par l'équipe hors e-mail (jamais envoyé par e-mail). |
+
+### Série 2 (Q13–Q22) — validée le 2026-12-09
+
+| # | Sujet | Décision v2 |
+|---|---|---|
+| Q13 | Statut multi-partenaires | **Statut par partenaire** (Reçu / En cours / Orienté / Clôturé). Statut global côté victime : « En cours » tant qu'au moins un partenaire est actif ; « Clôturé » quand **tous** ont clôturé **ou** quand l'équipe Mvugira clôture le dossier. |
+| Q14 | Fil clôturé | La victime voit « Partenaire N : terminé » et **ne peut plus écrire** dans ce fil ; les autres fils restent ouverts. |
+| Q15 | Tags | **Liste fermée** gérée par l'équipe (pas de tags libres). Famille **Domaine** : les 8 types de VBG + services (Soutien psychologique, Aide juridique, Soins médicaux, Hébergement d'urgence). Famille **Zone** : les 18 provinces + « National ». |
+| Q16 | PIN victime | PIN **4 chiffres** protégeant la liste des codes de suivi stockés dans l'app. **5 erreurs → codes effacés** de l'appareil (ressaisie manuelle possible). PIN oublié → même chose. |
+| Q17 | Mini-rapports | **Filtres enregistrés** (période, types, provinces, statut, partenaire) → chiffres + graphiques simples (par type, par province, évolution) ; **export CSV sans donnée identifiante**. Pas d'éditeur libre. |
+| Q18 | Photo partenaire | Logo/photo d'organisation, visible **par l'équipe et le partenaire uniquement, jamais par la victime** ; métadonnées retirées comme les preuves. |
+| Q19 | Onboarding | 3 écrans courts, passables, affichés **une seule fois**, dans la langue choisie : « Mvugira t'écoute » · « Tu restes anonyme » (pas de compte, code, PIN) · « Sortie rapide » (bouton + Échap). Puis écran principal avec **bouton central « Signaler »**. Textes rédigés par Claude, **relus par le porteur du projet**. |
+| Q20 | App installée | Nom et logo **« Mvugira »** ; option d'icône/nom neutre **reportée** (plus tard). |
+| Q21 | Rafraîchissement | Vérification **toutes les 60 s** quand l'app est ouverte + au retour sur l'app (pas de connexion permanente). |
+| Q22 | Ordre de travail | 1) Resynchroniser le frontend actuel avec le backend (suivi POST, cookie de renouvellement, téléchargement des preuves, codes VBG) · 2) Phase 1 bis : design system PWA validé par le porteur du projet · 3) Plan d'implémentation v2 : frontend d'abord, puis backend v2 (multi-partenaires, fils de messages, tags). |
+
+**Cadrage v2 terminé** (série 1 + série 2). Points encore ouverts, hors blocage : textes d'onboarding à relire, préférences visuelles du prototype d'origine (Phase 1 bis), numéros d'urgence, relecteur Kirundi, hébergement.
