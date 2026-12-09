@@ -15,6 +15,8 @@ export interface AuthUser {
   organization_name: string | null;
   is_active: boolean;
   is_staff: boolean;
+  /** Seul critère d'administration côté frontend (jamais `is_staff`). */
+  is_admin_mvugira: boolean;
   date_joined: string;
 }
 

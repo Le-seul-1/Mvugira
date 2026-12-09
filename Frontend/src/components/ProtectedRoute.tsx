@@ -21,8 +21,10 @@ export function ProtectedRoute({ roles, children }: ProtectedRouteProps) {
   const navigate = useNavigate();
   const { t } = useTranslation();
 
+  // Admin : uniquement `is_admin_mvugira` (via `isAdmin`), jamais `is_staff`.
   const roleAllowed = Boolean(
-    user && (!roles || roles.includes(user.role) || (isAdmin && roles.includes("ADMIN_MVUGIRA"))),
+    user &&
+    (!roles || roles.some((role) => (role === "ADMIN_MVUGIRA" ? isAdmin : user.role === role))),
   );
 
   useEffect(() => {

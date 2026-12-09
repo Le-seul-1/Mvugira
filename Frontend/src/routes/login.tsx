@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { apiErrorMessage } from "@/lib/api";
 import { useAuth } from "@/lib/auth";
+import type { AuthUser } from "@/lib/types";
 
 export const Route = createFileRoute("/login")({
   head: () => ({
@@ -28,12 +29,12 @@ function LoginPage() {
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const destinationFor = (role: string): "/admin" | "/partner" | "/" =>
-    role === "ADMIN_MVUGIRA" ? "/admin" : role === "PARTNER" ? "/partner" : "/";
+  const destinationFor = (account: AuthUser): "/admin" | "/partner" | "/" =>
+    account.is_admin_mvugira ? "/admin" : account.role === "PARTNER" ? "/partner" : "/";
 
   useEffect(() => {
     if (authLoading || !user) return;
-    void navigate({ to: destinationFor(user.role) });
+    void navigate({ to: destinationFor(user) });
   }, [authLoading, user, navigate]);
 
   const onSubmit = async (event: FormEvent) => {
@@ -42,7 +43,7 @@ function LoginPage() {
     setError(null);
     try {
       const loggedIn = await login(username.trim(), password);
-      await navigate({ to: destinationFor(loggedIn.role) });
+      await navigate({ to: destinationFor(loggedIn) });
     } catch (err) {
       setError(apiErrorMessage(err, t("auth.error")));
     } finally {

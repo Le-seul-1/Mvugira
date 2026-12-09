@@ -29,9 +29,9 @@ export function StaffLayout({ variant, children }: StaffLayoutProps) {
         ]
       : [{ to: "/partner", label: t("nav.partner") }];
 
-  const handleLogout = () => {
-    logout();
-    void navigate({ to: "/login" });
+  const handleLogout = async () => {
+    await logout();
+    await navigate({ to: "/login" });
   };
 
   return (
@@ -85,7 +85,7 @@ export function StaffLayout({ variant, children }: StaffLayoutProps) {
             <LanguageSwitcher />
             <button
               type="button"
-              onClick={handleLogout}
+              onClick={() => void handleLogout()}
               className={cn(linkBase, "inline-flex items-center gap-1.5 text-foreground")}
               title={t("common.logout")}
             >

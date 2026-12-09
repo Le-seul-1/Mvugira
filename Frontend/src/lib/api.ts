@@ -1,41 +1,40 @@
 import axios, { type AxiosError, type InternalAxiosRequestConfig } from "axios";
 
-const API_URL = (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000/api";
+export const API_URL =
+  (import.meta.env.VITE_API_URL as string | undefined) ?? "http://localhost:8000/api";
 
-export const ACCESS_TOKEN_KEY = "mvugira.access";
-export const REFRESH_TOKEN_KEY = "mvugira.refresh";
-export const USER_KEY = "mvugira.user";
+/** Clés de l'ancienne version (jetons en localStorage), purgées au démarrage. */
+const LEGACY_STORAGE_KEYS = ["mvugira.access", "mvugira.refresh", "mvugira.user"];
 
-export const api = axios.create({ baseURL: API_URL });
+// `withCredentials` : le cookie httpOnly `mvugira_refresh` (path=/api/auth/)
+// est envoyé au renouvellement et à la déconnexion.
+export const api = axios.create({ baseURL: API_URL, withCredentials: true });
 
 function isBrowser() {
   return typeof window !== "undefined";
 }
 
+/** Jeton d'accès : en mémoire uniquement, jamais dans le stockage du navigateur. */
+let accessToken: string | null = null;
+
 export function getAccessToken(): string | null {
-  return isBrowser() ? localStorage.getItem(ACCESS_TOKEN_KEY) : null;
+  return accessToken;
 }
 
-export function getRefreshToken(): string | null {
-  return isBrowser() ? localStorage.getItem(REFRESH_TOKEN_KEY) : null;
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
 }
 
-export function setTokens(access: string, refresh?: string): void {
+export function purgeLegacyStorage(): void {
   if (!isBrowser()) return;
-  localStorage.setItem(ACCESS_TOKEN_KEY, access);
-  if (refresh) localStorage.setItem(REFRESH_TOKEN_KEY, refresh);
+  try {
+    for (const key of LEGACY_STORAGE_KEYS) localStorage.removeItem(key);
+  } catch {
+    // stockage indisponible (navigation privée stricte) : rien à purger
+  }
 }
 
-export function clearTokens(): void {
-  if (!isBrowser()) return;
-  localStorage.removeItem(ACCESS_TOKEN_KEY);
-  localStorage.removeItem(REFRESH_TOKEN_KEY);
-  localStorage.removeItem(USER_KEY);
-}
-
-export function hasTokens(): boolean {
-  return Boolean(getAccessToken() && getRefreshToken());
-}
+purgeLegacyStorage();
 
 api.interceptors.request.use((config: InternalAxiosRequestConfig) => {
   const token = getAccessToken();
@@ -49,19 +48,30 @@ type RetriableConfig = InternalAxiosRequestConfig & { _retry?: boolean };
 
 let refreshPromise: Promise<string | null> | null = null;
 
-async function refreshAccessToken(): Promise<string | null> {
-  const refresh = getRefreshToken();
-  if (!refresh) return null;
-  try {
-    const { data } = await axios.post<{ access: string; refresh?: string }>(
-      `${API_URL}/auth/token/refresh/`,
-      { refresh },
-    );
-    setTokens(data.access, data.refresh);
-    return data.access;
-  } catch {
-    clearTokens();
-    return null;
+/**
+ * Renouvelle le jeton d'accès grâce au cookie. Une seule requête en vol à la
+ * fois : les appels simultanés partagent la même promesse.
+ */
+export function refreshAccessToken(): Promise<string | null> {
+  refreshPromise ??= api
+    .post<{ access: string }>("/auth/token/refresh/")
+    .then(({ data }) => {
+      setAccessToken(data.access);
+      return data.access;
+    })
+    .catch(() => {
+      setAccessToken(null);
+      return null;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+  return refreshPromise;
+}
+
+function redirectToLogin() {
+  if (isBrowser() && !window.location.pathname.startsWith("/login")) {
+    window.location.replace("/login");
   }
 }
 
@@ -71,22 +81,21 @@ api.interceptors.response.use(
     const original = error.config as RetriableConfig | undefined;
     const status = error.response?.status;
 
-    // Ne jamais tenter de rafraîchir sur les routes d'authentification.
-    const url = original?.url ?? "";
-    const isAuthRoute = url.includes("/auth/token");
+    // Ne jamais tenter de renouveler sur les routes d'authentification.
+    const isAuthRoute = (original?.url ?? "").includes("/auth/");
 
-    if (status === 401 && original && !original._retry && !isAuthRoute && getRefreshToken()) {
+    if (status === 401 && original && !original._retry && !isAuthRoute) {
       original._retry = true;
-      refreshPromise = refreshPromise ?? refreshAccessToken();
-      const access = await refreshPromise;
-      refreshPromise = null;
+      const sent = original.headers.Authorization;
+      const current = getAccessToken();
+      // Jeton déjà renouvelé par une requête concurrente : on rejoue directement.
+      const access = current && sent !== `Bearer ${current}` ? current : await refreshAccessToken();
       if (access) {
         original.headers.Authorization = `Bearer ${access}`;
         return api(original);
       }
-      if (isBrowser() && !window.location.pathname.startsWith("/login")) {
-        window.location.replace("/login");
-      }
+      setAccessToken(null);
+      redirectToLogin();
     }
     return Promise.reject(error);
   },

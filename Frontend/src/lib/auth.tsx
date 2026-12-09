@@ -8,12 +8,12 @@ import {
   type ReactNode,
 } from "react";
 
-import { api, clearTokens, hasTokens, setTokens, USER_KEY } from "./api";
+import { api, refreshAccessToken, setAccessToken } from "./api";
 import type { AuthUser } from "./types";
 
+/** Le jeton de renouvellement arrive en cookie httpOnly, jamais dans le corps. */
 interface LoginResponse {
   access: string;
-  refresh: string;
   user: AuthUser;
 }
 
@@ -21,23 +21,12 @@ interface AuthContextValue {
   user: AuthUser | null;
   loading: boolean;
   login: (username: string, password: string) => Promise<AuthUser>;
-  logout: () => void;
+  logout: () => Promise<void>;
   isAdmin: boolean;
   isPartner: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | undefined>(undefined);
-
-function readCachedUser(): AuthUser | null {
-  if (typeof window === "undefined") return null;
-  const raw = localStorage.getItem(USER_KEY);
-  if (!raw) return null;
-  try {
-    return JSON.parse(raw) as AuthUser;
-  } catch {
-    return null;
-  }
-}
 
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AuthUser | null>(null);
@@ -46,29 +35,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   useEffect(() => {
     let cancelled = false;
 
-    if (!hasTokens()) {
-      setLoading(false);
-      return;
-    }
-
-    // Affichage immédiat depuis le cache, puis validation auprès du serveur.
-    setUser(readCachedUser());
-
-    api
-      .get<AuthUser>("/auth/me/")
-      .then(({ data }) => {
-        if (cancelled) return;
-        setUser(data);
-        localStorage.setItem(USER_KEY, JSON.stringify(data));
-      })
-      .catch(() => {
-        if (cancelled) return;
-        clearTokens();
-        setUser(null);
-      })
-      .finally(() => {
+    // Restauration de session après rechargement : le cookie fournit un
+    // nouveau jeton d'accès, puis on charge le profil.
+    void (async () => {
+      try {
+        const access = await refreshAccessToken();
+        if (!access || cancelled) return;
+        const { data } = await api.get<AuthUser>("/auth/me/");
+        if (!cancelled) setUser(data);
+      } catch {
+        if (!cancelled) {
+          setAccessToken(null);
+          setUser(null);
+        }
+      } finally {
         if (!cancelled) setLoading(false);
-      });
+      }
+    })();
 
     return () => {
       cancelled = true;
@@ -80,15 +63,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       username,
       password,
     });
-    setTokens(data.access, data.refresh);
-    localStorage.setItem(USER_KEY, JSON.stringify(data.user));
+    setAccessToken(data.access);
     setUser(data.user);
     return data.user;
   }, []);
 
-  const logout = useCallback(() => {
-    clearTokens();
-    setUser(null);
+  const logout = useCallback(async () => {
+    try {
+      await api.post("/auth/logout/");
+    } catch {
+      // La session locale est effacée même si l'API ne répond pas.
+    } finally {
+      setAccessToken(null);
+      setUser(null);
+    }
   }, []);
 
   const value = useMemo<AuthContextValue>(
@@ -97,7 +85,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       loading,
       login,
       logout,
-      isAdmin: Boolean(user && (user.role === "ADMIN_MVUGIRA" || user.is_staff)),
+      isAdmin: user?.is_admin_mvugira === true,
       isPartner: Boolean(user && user.role === "PARTNER"),
     }),
     [user, loading, login, logout],
