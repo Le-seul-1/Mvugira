@@ -35,7 +35,8 @@ class AssignmentNotificationTests(APITestCase):
     def test_mail_sent_without_details(self):
         response = self._assign()
         self.assertEqual(response.status_code, 200, response.data)
-        self.assertEqual(len(mail.outbox), 1)
+        # Un e-mail par destinataire (adresses non visibles entre elles).
+        self.assertEqual(len(mail.outbox), 2)
         message = mail.outbox[0]
         self.assertEqual(message.subject, "Mvugira — nouveau dossier assigné")
         self.assertIn("nouveau dossier a été assigné", message.body)
@@ -43,11 +44,13 @@ class AssignmentNotificationTests(APITestCase):
         self.assertNotIn(self.report.tracking_code, text)
         self.assertNotIn("Description très identifiable", text)
         self.assertNotIn("HARCELEMENT", text)
-        self.assertIn("contact@org-a.test", message.to)
-        self.assertIn("agent@org-a.test", message.to)
+        self.assertEqual(
+            sorted(addr for m in mail.outbox for addr in m.to),
+            ["agent@org-a.test", "contact@org-a.test"],
+        )
 
     def test_smtp_failure_does_not_block_assignment(self):
-        with patch("reports.notifications.send_mail", side_effect=SMTPException):
+        with patch("reports.notifications.get_connection", side_effect=SMTPException):
             response = self._assign()
         self.assertEqual(response.status_code, 200, response.data)
         self.report.refresh_from_db()

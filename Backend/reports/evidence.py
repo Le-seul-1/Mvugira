@@ -32,6 +32,10 @@ ALLOWED_MIME: dict[str, tuple[str, str]] = {
     "video/mp4": (Evidence.MediaType.VIDEO, "mp4"),
 }
 
+# Au-delà, une image coûte trop de mémoire à ré-encoder (≈ 160 Mo en RGBA) ;
+# une photo de téléphone haut de gamme fait environ 12 à 50 M pixels.
+MAX_IMAGE_PIXELS = 40_000_000
+
 # filetype n'a besoin que des premiers octets pour identifier le format.
 SNIFF_BYTES = 261
 
@@ -56,11 +60,21 @@ def _sanitize_image(uploaded, extension: str) -> ContentFile:
     try:
         uploaded.seek(0)
         with Image.open(uploaded) as img:
-            img.load()
+            if img.width * img.height > MAX_IMAGE_PIXELS:
+                raise RejectedEvidence("L'image est trop grande pour être traitée.")
             fmt = (img.format or "").upper()
+            if fmt == "MPO":
+                # Photo « multi-images » des téléphones récents (Samsung, Pixel,
+                # iPhone portrait) : on ne garde que l'image principale, en JPEG.
+                img.seek(0)
+                fmt = "JPEG"
             if fmt not in {"JPEG", "PNG", "WEBP"}:
                 raise RejectedEvidence("Format d'image non pris en charge.")
+            img.load()
             clean = ImageOps.exif_transpose(img)
+            # Pillow réécrit certaines métadonnées depuis ``info`` (commentaire
+            # JPEG, profil ICC PNG…) : on part d'un dictionnaire vide.
+            clean.info = {}
             buffer = BytesIO()
             save_kwargs: dict = {}
             if fmt == "JPEG":
@@ -75,6 +89,8 @@ def _sanitize_image(uploaded, extension: str) -> ContentFile:
             clean.save(buffer, format=fmt, **save_kwargs)
     except RejectedEvidence:
         raise
+    except Image.DecompressionBombError as exc:
+        raise RejectedEvidence("L'image est trop grande pour être traitée.") from exc
     except (UnidentifiedImageError, OSError, ValueError) as exc:
         raise RejectedEvidence("L'image est illisible ou endommagée.") from exc
 
@@ -94,6 +110,20 @@ def _sanitize_av(uploaded, extension: str) -> ContentFile:
 # Conteneur de sortie ffmpeg selon l'extension.
 _AV_FORMATS = {"mp3": "mp3", "m4a": "mp4", "ogg": "ogg", "mp4": "mp4"}
 
+# Démultiplexeur imposé en entrée : ffmpeg ne devine jamais le format lui-même
+# (un faux MP3 ne peut pas être lu comme script « concat », playlist…).
+_AV_INPUT_FORMATS = {"mp3": "mp3", "m4a": "mov", "ogg": "ogg", "mp4": "mov"}
+
+# Flux conservés : uniquement l'image vidéo (``V`` exclut les pochettes, qui
+# peuvent porter leur propre EXIF) et le son. Sous-titres et pistes de
+# données (GPS, télémétrie) sont abandonnés.
+_AV_STREAM_MAPS = {
+    "mp3": ["-map", "0:a"],
+    "m4a": ["-map", "0:a"],
+    "ogg": ["-map", "0:a"],
+    "mp4": ["-map", "0:V?", "-map", "0:a?"],
+}
+
 
 def strip_av_metadata(src_path: str, ext: str) -> bytes:
     """Recopie les flux sans métadonnées ; lève ``RejectedEvidence`` si impossible."""
@@ -104,14 +134,23 @@ def strip_av_metadata(src_path: str, ext: str) -> bytes:
     with tempfile.TemporaryDirectory() as tmp:
         destination = Path(tmp) / f"propre.{ext}"
         command = [
-            "ffmpeg", "-v", "error", "-i", src_path,
-            "-map", "0", "-map_metadata", "-1", "-map_chapters", "-1",
+            "ffmpeg", "-nostdin", "-v", "error",
+            "-protocol_whitelist", "file",
+            "-f", _AV_INPUT_FORMATS[ext], "-i", src_path,
+            *_AV_STREAM_MAPS[ext], "-dn", "-sn",
+            "-map_metadata", "-1", "-map_chapters", "-1",
             "-c", "copy", "-fflags", "+bitexact",
             "-flags:v", "+bitexact", "-flags:a", "+bitexact",
             "-f", output_format, str(destination),
         ]
         try:
-            subprocess.run(command, timeout=120, check=True, capture_output=True)
+            subprocess.run(
+                command,
+                timeout=120,
+                check=True,
+                capture_output=True,
+                stdin=subprocess.DEVNULL,
+            )
         except (subprocess.SubprocessError, OSError) as exc:
             raise RejectedEvidence(
                 "Le fichier audio/vidéo est illisible ou n'a pas pu être nettoyé."

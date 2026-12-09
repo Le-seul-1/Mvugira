@@ -118,7 +118,7 @@ class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
         Report.objects.select_related("assigned_organization", "assigned_by", "reporter")
         .prefetch_related("evidences", "history")
     )
-    search_fields = ["tracking_code", "description", "category", "reporter_name"]
+    search_fields = ["tracking_code", "description", "category"]
     ordering_fields = ["created_at", "updated_at", "status"]
     ordering = ["-created_at"]
 

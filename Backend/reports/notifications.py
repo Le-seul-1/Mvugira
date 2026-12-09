@@ -3,7 +3,7 @@ from __future__ import annotations
 
 import logging
 
-from django.core.mail import send_mail
+from django.core.mail import EmailMessage, get_connection
 
 logger = logging.getLogger(__name__)
 
@@ -24,14 +24,16 @@ def notify_assignment(organization) -> None:
             recipients.add(user.email)
     if not recipients:
         return
+    # Un e-mail par destinataire (personne ne voit l'adresse des autres),
+    # envoyés sur une seule connexion SMTP : un serveur bloqué ne coûte
+    # qu'un seul délai d'attente (EMAIL_TIMEOUT).
     try:
-        send_mail(
-            ASSIGNMENT_SUBJECT,
-            ASSIGNMENT_BODY,
-            None,
-            sorted(recipients),
-            fail_silently=False,
-        )
+        connection = get_connection(fail_silently=False)
+        messages = [
+            EmailMessage(ASSIGNMENT_SUBJECT, ASSIGNMENT_BODY, None, [recipient])
+            for recipient in sorted(recipients)
+        ]
+        connection.send_messages(messages)
     except Exception as exc:  # SMTP en panne : l'assignation ne doit pas échouer
         logger.warning(
             "Échec de l'envoi de la notification d'assignation (%s).", type(exc).__name__

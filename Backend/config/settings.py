@@ -152,6 +152,11 @@ DJANGO_ADMIN_ENABLED = env_bool("DJANGO_ADMIN_ENABLED", False)
 
 # Clé de chiffrement au repos des données identifiantes (Fernet).
 FIELD_ENCRYPTION_KEY = os.environ["FIELD_ENCRYPTION_KEY"]
+# Plusieurs clés possibles (séparées par des virgules) pour la rotation : la
+# première chiffre, toutes déchiffrent. Validées dès le démarrage.
+from config.crypto import validate_field_keys  # noqa: E402
+
+validate_field_keys(FIELD_ENCRYPTION_KEY)
 # Conservation des dossiers clos avant effacement automatique.
 RETENTION_DAYS = int(os.getenv("RETENTION_DAYS", "730"))
 
@@ -238,3 +243,5 @@ else:
     EMAIL_HOST_PASSWORD = os.getenv("EMAIL_HOST_PASSWORD", "")
     EMAIL_USE_TLS = env_bool("EMAIL_USE_TLS", True)
 DEFAULT_FROM_EMAIL = os.getenv("DEFAULT_FROM_EMAIL", "no-reply@mvugira.local")
+# Un serveur SMTP bloqué ne doit pas figer une assignation.
+EMAIL_TIMEOUT = int(os.getenv("EMAIL_TIMEOUT", "10"))

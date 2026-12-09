@@ -35,7 +35,8 @@ export interface PartnerOrganization {
 export interface Evidence {
   id: number;
   media_type: "IMAGE" | "VIDEO" | "AUDIO" | "DOCUMENT";
-  original_name: string;
+  /** Plus envoyé par l'API (nom d'origine jamais conservé, tâche 13 bis). */
+  original_name?: string;
   size: number;
   metadata_stripped: boolean;
   url: string | null;

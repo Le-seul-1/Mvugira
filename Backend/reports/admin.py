@@ -27,6 +27,14 @@ class ReportAdmin(admin.ModelAdmin):
         "created_at",
     )
     list_filter = ("status", "sector", "category", "is_anonymous", "assigned_organization")
-    search_fields = ("tracking_code", "description", "category", "reporter_name")
-    readonly_fields = ("tracking_code", "created_at", "updated_at")
+    search_fields = ("tracking_code", "description", "category")
+    # Identité en lecture seule : si une mauvaise clé est déployée, la valeur
+    # lue est vide, et un enregistrement depuis l'admin l'écraserait.
+    readonly_fields = (
+        "tracking_code",
+        "reporter_name",
+        "reporter_contact",
+        "created_at",
+        "updated_at",
+    )
     inlines = [EvidenceInline, ReportStatusHistoryInline]

@@ -1,4 +1,3 @@
-from pathlib import Path
 
 from django.conf import settings
 from django.core.files.storage import default_storage
@@ -22,7 +21,6 @@ class EvidenceSerializer(serializers.ModelSerializer):
         fields = [
             "id",
             "media_type",
-            "original_name",
             "size",
             "metadata_stripped",
             "url",
@@ -148,7 +146,8 @@ class PublicReportCreateSerializer(serializers.ModelSerializer):
                         raise serializers.ValidationError({"evidences": str(exc)}) from exc
                     evidence = Evidence(
                         report=report,
-                        original_name=Path(uploaded.name).name,
+                        # Nom d'origine jamais conservé (ex. « IMG_Aline.jpg »).
+                        original_name="",
                         media_type=media_type,
                         mime=mime,
                         metadata_stripped=True,
@@ -295,7 +294,9 @@ class PartnerReportSerializer(serializers.ModelSerializer):
         for item in obj.history.all():
             entry = ReportStatusHistorySerializer(item, context=self.context).data
             if item.author_organization_id and item.author_organization_id != reader_org_id:
+                # Ni la note interne, ni l'identité de l'agent de l'autre organisation.
                 entry["note"] = None
+                entry["changed_by_name"] = None
             entries.append(entry)
         return entries
 

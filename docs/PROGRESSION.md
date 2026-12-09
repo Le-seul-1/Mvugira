@@ -53,7 +53,7 @@ Pour chaque tâche : test qui échoue → code → tests verts → relecture par
 | 13 | Comptes : cookie, déconnexion, verrouillage | ✅ | `0c948b7` |
 | 14 | Effacement automatique après 24 mois | ✅ | `5375950` |
 | 15 | Vérification finale + documentation | ✅ | `3d6d762` |
-| 13 bis | Corrections issues de la relecture (voir ci-dessous) | 🔄 | |
+| 13 bis | Corrections issues de la relecture (voir ci-dessous) | ✅ | voir journal |
 
 Légende : ⬜ à faire · 🔄 en cours · ✅ terminé · ⛔ bloqué (expliquer dessous)
 
@@ -76,13 +76,34 @@ ECC **non installé volontairement** jusqu'à cette phase (lourd, conflit de hoo
 ### Tâche 13 bis — corrections issues de la relecture (2026-12-09)
 | # | Problème | État |
 |---|---|---|
-| 1 | Commentaire JPEG (`COM`) et profil ICC PNG survivent au nettoyage (`reports/evidence.py`) | ⬜ |
-| 3 | ffmpeg `-map 0` recopie pistes de données/sous-titres ; test sans piste vidéo | ⬜ |
-| 4 | `InvalidToken` non capturé dans `reports/fields.py` → 500 sur toute la liste | ⬜ |
-| 5 | `original_name` exposé aux partenaires | ⬜ |
-| 6 | Après transfert, B voit `changed_by_name` et `public_message` de A | ⬜ |
-| 7 | E-mail : destinataires visibles entre eux (`To`) ; pas d'`EMAIL_TIMEOUT` | ⬜ |
-| 8 | `DecompressionBombError` → 500 ; ffmpeg sans `-nostdin`/format forcé/`-protocol_whitelist` ; `reporter_name` chiffré dans `search_fields` ; tests de réglages trop faibles | ⬜ |
+| 1 | Commentaire JPEG (`COM`) et profil ICC PNG survivent au nettoyage (`reports/evidence.py`) | ✅ |
+| 3 | ffmpeg `-map 0` recopie pistes de données/sous-titres ; test sans piste vidéo | ✅ |
+| 4 | `InvalidToken` non capturé dans `reports/fields.py` → 500 sur toute la liste | ✅ |
+| 5 | `original_name` exposé aux partenaires | ✅ |
+| 6 | Après transfert, B voit `changed_by_name` et `public_message` de A | ✅ |
+| 7 | E-mail : destinataires visibles entre eux (`To`) ; pas d'`EMAIL_TIMEOUT` | ✅ |
+| 8 | `DecompressionBombError` → 500 ; ffmpeg sans `-nostdin`/format forcé/`-protocol_whitelist` ; `reporter_name` chiffré dans `search_fields` ; tests de réglages trop faibles | ✅ |
+
+### Compléments 13 bis (relecture du correctif, 2026-12-09) ✅
+Photos MPO des téléphones récents acceptées (image principale en JPEG) ; images > 40 M pixels refusées ;
+`FIELD_ENCRYPTION_KEY` validée au démarrage (`config/crypto.py`, clés multiples pour rotation) ;
+identité en lecture seule dans l'admin Django ; une seule connexion SMTP, un e-mail par destinataire ;
+migration `0010` qui efface les anciens noms de fichiers. **88 tests verts sur MySQL.**
+
+## ⚠️ Désynchronisation connue frontend ↔ backend (à traiter dans le plan frontend v2)
+Le frontend actuel (`Frontend/src`) n'a pas encore été adapté aux changements d'API du backend :
+- **Suivi** : `track.tsx` appelle l'ancien `GET /api/public/reports/track/<code>/` → supprimé ; il faut `POST /api/public/reports/track/` `{tracking_code}` (tâche 11).
+- **Connexion** : `api.ts`/`auth.tsx` attendent `refresh` dans le corps et le stockent dans `localStorage` ; le backend le met maintenant dans un cookie `httpOnly` (`mvugira_refresh`, `path=/api/auth/`) et expose `POST /api/auth/logout/` (tâche 13) → déconnexion forcée après 30 min.
+- **Preuves** : les liens `href={evidence.url}` ouvrent un nouvel onglet **sans jeton** → 401 ; il faut télécharger via axios (blob) (tâche 8).
+- **Catégories** : le frontend envoie `harassment`, `physical_violence`… ; le backend attend `HARCELEMENT`, `VIOLENCE_PHYSIQUE`… (tâche 2).
+- Liste complète des changements d'API : `Backend/README.md`.
+
+## Cadrage v2 (PWA) — en cours ⏳
+Brief reçu le 2026-12-09 : `docs/BRIEF_V2_PWA.md`. Questions Q1–Q12 posées au porteur du projet (point de départ du frontend,
+compte bénéficiaire, multi-partenaires, réponses de la victime, nom des partenaires visible, validation/rejet par l'équipe,
+suggestion par tags, modération des messages, brouillons hors ligne, pas de push pour la victime, notifications internes,
+identifiants partenaires). **Rien n'est validé** : attendre les réponses avant tout design ou code.
+Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public/mvugira/`).
 
 ## Points en suspens (hors plan)
 - Numéros d'urgence à afficher : **à fournir** par le porteur du projet (ne rien inventer).
@@ -94,3 +115,4 @@ ECC **non installé volontairement** jusqu'à cette phase (lourd, conflit de hoo
 - 2026-12-08 — Dépôt git remonté à la racine (3 commits sur `bonheur-d`, secrets vérés, `main` intacte) ; skills OpenCode installés (mattpocock déjà présent, superpowers v7.0.2 en plugin, ui-ux-pro-max + taste en symlinks globaux, ECC reporté en phase 3) ; push `bonheur-d` prêt, en attente du feu vert.
 - 2026-12-09 — Phase 2 backend terminée : les 16 tâches du plan exécutées en TDD strict (68 tests verts sur MySQL), `check --deploy` propre hors W009/W021 documentés, README backend mis à jour.
 - 2026-12-09 — Vérification par Claude Code : 68/68 tests verts ; OpenCode arrêté ; 18 commits poussés sur `bonheur-d` (`3d6d762`) ; relecture des tâches 0–13 → tâche 13 bis ouverte ; `.superpowers/` ignoré.
+- 2026-12-09 — Tâche 13 bis terminée (corrections + compléments de relecture, 88 tests verts) ; libellé de repli pour les preuves dans le frontend ; désynchronisation frontend/backend documentée ; brief v2 PWA enregistré, cadrage v2 lancé (Q1–Q12).
