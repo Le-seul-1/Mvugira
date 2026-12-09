@@ -102,7 +102,7 @@ identifiants partenaires).
 | # | Étape | État |
 |---|---|---|
 | 1 | Resynchroniser le frontend actuel avec le backend — plan : `docs/superpowers/plans/2026-12-09-frontend-resync-api.md` (6 tâches, 0 à 5) — « plan ok » donné le 2026-12-09 (« continue ») | ✅ |
-| 2 | Phase 1 bis : design system PWA (UI/UX Pro Max + Taste), validé par le porteur du projet | ⬜ |
+| 2 | Phase 1 bis : design system PWA (UI/UX Pro Max + Taste), validé par le porteur du projet | ✅ |
 | 3 | Plan d'implémentation v2 : frontend PWA puis backend v2 (multi-partenaires, fils, tags) | ⬜ |
 Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public/mvugira/`).
 
@@ -126,3 +126,4 @@ Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public
 - 2026-12-09 — Resync frontend : tâche 3 terminée (commit 11656dd)
 - 2026-12-09 — Resync frontend : tâche 4 terminée (téléchargement authentifié des preuves via axios/blob, composant `EvidenceLink`, 23 tests verts)
 - 2026-12-09 — Resync frontend : tâche 5 terminée. Partie automatisée validée (23 tests Vitest, `tsc --noEmit`, lint, build), puis parcours de bout en bout dans un vrai Chromium : signalement VBG anonyme avec photo → suivi par POST depuis l'écran de succès (aucun `MVG-` dans l'URL) → connexion admin, session conservée après rechargement (cookie) → assignation au partenaire → téléchargement authentifié de la preuve → changement de statut par le partenaire → suivi public à jour → déconnexions. Aucune erreur JavaScript ni erreur CORS ; seuls des 401 attendus (tentative de restauration de session sans cookie) et un 404 de `favicon.ico` préexistant. Section « Désynchronisation connue » retirée.
+- 2026-12-09 — Phase 1 bis terminée : design system PWA validé par le porteur (identité héritée du front de `main` : vert paix + ocre Burundi + neutres, contrastes vérifiés) et structure des pages/composants validée → `docs/DESIGN_PWA_V2.md`. Message masqué par l'équipe : caché complètement côté victime.
