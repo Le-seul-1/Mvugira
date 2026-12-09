@@ -151,6 +151,10 @@ export const rn = {
     messageFromPartner: "Ubutumwa bw'ishirahamwe", // à relire
     created: "Ikirego cakiriwe",
   },
+  evidence: {
+    label: "Icyabona {{n}}", // à relire
+    downloadError: "Ntivyashobotse gukurura icyabona.", // à relire
+  },
   auth: {
     title: "Injira",
     subtitle: "Aha ni ah'itsinda Mvugira n'amafatanyabikorwa.",

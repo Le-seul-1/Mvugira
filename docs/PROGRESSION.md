@@ -132,3 +132,4 @@ Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public
 - 2026-12-09 — Resync frontend : tâche 1 terminée (commit 4c158f6)
 - 2026-12-09 — Resync frontend : tâche 2 terminée (commit 98f122c)
 - 2026-12-09 — Resync frontend : tâche 3 terminée (commit 11656dd)
+- 2026-12-09 — Resync frontend : tâche 4 terminée (téléchargement authentifié des preuves via axios/blob, composant `EvidenceLink`, 23 tests verts)

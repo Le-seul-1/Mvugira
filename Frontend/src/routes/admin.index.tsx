@@ -9,19 +9,15 @@ import {
   ChevronLeft,
   ChevronRight,
   ClipboardList,
-  FileAudio,
-  FileImage,
-  FileText,
-  FileVideo,
   Inbox,
   MapPin,
-  Paperclip,
   Phone,
   Search,
   Send,
   UserRound,
 } from "lucide-react";
 
+import { EvidenceLink } from "@/components/EvidenceLink";
 import { StatusBadge } from "@/components/StatusBadge";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
@@ -29,15 +25,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { api, apiErrorMessage } from "@/lib/api";
-import { categoryLabel, formatDateTime, formatFileSize, truncate } from "@/lib/format";
+import { categoryLabel, formatDateTime, truncate } from "@/lib/format";
 import { STATUS_ORDER } from "@/lib/reportOptions";
-import type {
-  AdminReport,
-  AdminStats,
-  Evidence,
-  Paginated,
-  PartnerOrganization,
-} from "@/lib/types";
+import type { AdminReport, AdminStats, Paginated, PartnerOrganization } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/admin/")({
@@ -536,9 +526,9 @@ function ReportDetailPanel({
               {t("admin.evidences")}
             </h3>
             <ul className="mt-1.5 space-y-1.5">
-              {report.evidences.map((evidence) => (
+              {report.evidences.map((evidence, index) => (
                 <li key={evidence.id}>
-                  <EvidenceRow evidence={evidence} />
+                  <EvidenceLink evidence={evidence} index={index} />
                 </li>
               ))}
             </ul>
@@ -649,39 +639,5 @@ function ReportDetailPanel({
         )}
       </CardContent>
     </Card>
-  );
-}
-
-function EvidenceRow({ evidence }: { evidence: Evidence }) {
-  const { t } = useTranslation();
-  const Icon =
-    evidence.media_type === "IMAGE"
-      ? FileImage
-      : evidence.media_type === "VIDEO"
-        ? FileVideo
-        : evidence.media_type === "AUDIO"
-          ? FileAudio
-          : FileText;
-
-  return (
-    <a
-      href={evidence.url ?? "#"}
-      target="_blank"
-      rel="noreferrer"
-      className="flex items-center gap-2 rounded-md border bg-card px-2.5 py-1.5 text-xs transition hover:bg-accent/50"
-    >
-      <Paperclip className="h-3.5 w-3.5 shrink-0 text-muted-foreground" aria-hidden />
-      <Icon className="h-3.5 w-3.5 shrink-0 text-primary" aria-hidden />
-      <span className="min-w-0 flex-1 truncate font-medium text-foreground">
-        {evidence.original_name || `#${evidence.id}`}
-      </span>
-      <span className="shrink-0 text-muted-foreground">{formatFileSize(evidence.size)}</span>
-      {evidence.metadata_stripped && (
-        <span className="shrink-0 rounded bg-emerald-50 px-1.5 py-0.5 text-[10px] font-semibold text-emerald-700">
-          EXIF ✓
-        </span>
-      )}
-      <span className="sr-only">{t("common.view")}</span>
-    </a>
   );
 }

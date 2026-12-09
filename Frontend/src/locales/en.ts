@@ -154,6 +154,10 @@ export const en = {
     created: "Report received",
     codeHint: "Format: MVG-XXXX-XXXX (letters and digits).",
   },
+  evidence: {
+    label: "Evidence {{n}}",
+    downloadError: "Could not download the evidence.",
+  },
   auth: {
     title: "Sign in",
     subtitle: "Reserved for the Mvugira team and partner organisations.",

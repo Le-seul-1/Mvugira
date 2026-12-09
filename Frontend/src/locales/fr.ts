@@ -157,6 +157,10 @@ export const fr = {
     created: "Signalement reçu",
     codeHint: "Format : MVG-XXXX-XXXX (lettres et chiffres).",
   },
+  evidence: {
+    label: "Preuve {{n}}",
+    downloadError: "Impossible de télécharger la preuve.",
+  },
   auth: {
     title: "Connexion",
     subtitle: "Espace réservé à l'équipe Mvugira et aux organisations partenaires.",
