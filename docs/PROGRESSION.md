@@ -102,7 +102,9 @@ Le frontend actuel (`Frontend/src`) n'a pas encore été adapté aux changements
 Brief reçu le 2026-12-09 : `docs/BRIEF_V2_PWA.md`. Questions Q1–Q12 posées au porteur du projet (point de départ du frontend,
 compte bénéficiaire, multi-partenaires, réponses de la victime, nom des partenaires visible, validation/rejet par l'équipe,
 suggestion par tags, modération des messages, brouillons hors ligne, pas de push pour la victime, notifications internes,
-identifiants partenaires). **Rien n'est validé** : attendre les réponses avant tout design ou code.
+identifiants partenaires).
+- ✅ Série 1 (Q1–Q12) validée le 2026-12-09 → reportée dans `docs/CAHIER_DES_CHARGES.md`, section « v2 ».
+- ⏳ Série 2 posée (statuts multi-partenaires, tags, PIN, mini-rapports, onboarding…). Attendre les réponses avant tout design ou code.
 Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public/mvugira/`).
 
 ## Points en suspens (hors plan)
@@ -116,3 +118,4 @@ Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public
 - 2026-12-09 — Phase 2 backend terminée : les 16 tâches du plan exécutées en TDD strict (68 tests verts sur MySQL), `check --deploy` propre hors W009/W021 documentés, README backend mis à jour.
 - 2026-12-09 — Vérification par Claude Code : 68/68 tests verts ; OpenCode arrêté ; 18 commits poussés sur `bonheur-d` (`3d6d762`) ; relecture des tâches 0–13 → tâche 13 bis ouverte ; `.superpowers/` ignoré.
 - 2026-12-09 — Tâche 13 bis terminée (corrections + compléments de relecture, 88 tests verts) ; libellé de repli pour les preuves dans le frontend ; désynchronisation frontend/backend documentée ; brief v2 PWA enregistré, cadrage v2 lancé (Q1–Q12).
+- 2026-12-09 — Cadrage v2 : série 1 (Q1–Q12) validée et reportée dans le cahier des charges ; série 2 posée.

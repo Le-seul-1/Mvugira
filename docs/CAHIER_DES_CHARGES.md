@@ -112,3 +112,25 @@ Double authentification, complément de dossier par la victime, choix d'héberge
 2. **Phase 1 bis** : design system pour les nouveaux éléments d'interface (gestion des comptes partenaires, journal des consultations, message à la victime, Quick Exit, encart urgences).
 3. **Phase 2** : plan en micro-tâches (`writing-plans`), puis exécution TDD par agents en parallèle, backend d'abord.
 4. **Phase 3** : audit ECC.
+
+---
+
+# v2 — PWA Frontend-first (cadrage en cours)
+
+> Source : `docs/BRIEF_V2_PWA.md`. Décisions ci-dessous **validées le 2026-12-09** (série 1, Q1–Q12, toutes « oui » aux recommandations).
+> En cas de conflit avec la v1 ci-dessus, **la v2 l'emporte**.
+
+| # | Sujet | Décision v2 |
+|---|---|---|
+| Q1 | Point de départ | On garde l'app React actuelle (TanStack Start, branchée API, Quick Exit, rn/fr/en) et on la transforme en PWA. On reprend du prototype d'origine (`main`, `public/mvugira/`) l'apparence/parcours qui plaisent au porteur du projet (à préciser en Phase 1 bis). |
+| Q2 | Compte bénéficiaire | **Anonyme, sans compte.** Suivi par code `MVG-…`, mémorisé discrètement dans l'app et protégé par un **code PIN**. |
+| Q3 | Multi-partenaires | Un signalement peut être envoyé à **plusieurs** partenaires. **Un fil de messages par partenaire** ; A ne voit jamais le fil de B ; l'équipe Mvugira voit tous les fils. (Remplace « une seule organisation » de la v1.) |
+| Q4 | Réponse de la victime | La victime **peut répondre** dans chaque fil, **texte uniquement** (pas de nouvelle preuve). (Remplace v1 Q20.) |
+| Q5 | Nom du partenaire | Côté victime, chaque fil porte un **nom neutre** (« Partenaire 1 », « Partenaire 2 »…). Le partenaire peut se présenter dans son message s'il le juge sûr. |
+| Q6 | Validation | Statut « Reçu » jusqu'à validation par l'équipe ; « **En cours** » dès qu'elle valide et transmet. L'équipe peut **rejeter** un signalement abusif avec un message à la victime. |
+| Q7 | Suggestion | Partenaires **suggérés** par tags de **type de VBG** + tags de **province** ; l'équipe **confirme toujours** (jamais d'envoi automatique). |
+| Q8 | Modération des messages | Messages partenaires → victime **envoyés immédiatement** ; l'équipe peut tous les **relire** (traçabilité/litige) et **masquer** un message inapproprié. |
+| Q9 | Brouillons hors ligne | Brouillon gardé sur l'appareil, **effacé par le Quick Exit** et **automatiquement 24 h** après la dernière modification. Envoi en **file d'attente** automatique au retour du réseau. |
+| Q10 | Notifications victime | **Aucune notification push.** Mise à jour à l'ouverture de l'app + badge interne. |
+| Q11 | Notifications équipe/partenaires | **Cloche + compteur** dans les tableaux de bord + e-mail neutre existant. L'équipe est notifiée quand un partenaire **modifie son profil ou ses tags**. |
+| Q12 | Identifiants partenaires | Mot de passe **provisoire généré**, **changement obligatoire** à la 1re connexion ; transmis par l'équipe hors e-mail (jamais envoyé par e-mail). |
