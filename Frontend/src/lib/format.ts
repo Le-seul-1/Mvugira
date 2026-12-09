@@ -32,7 +32,7 @@ export function formatFileSize(bytes: number): string {
 }
 
 /**
- * Traduit une catégorie stockée en base (identifiant stable, ex. `harassment`).
+ * Traduit une catégorie stockée en base (identifiant stable, ex. `HARCELEMENT`).
  * Si la clé n'existe pas, on affiche la valeur brute.
  */
 export function categoryLabel(t: TFunction, category: string): string {

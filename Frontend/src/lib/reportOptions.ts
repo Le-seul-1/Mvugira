@@ -5,15 +5,16 @@ export interface CategoryOption {
   labelKey: string;
 }
 
-/** Catégories d'abus / VBG (aucune notion de corruption). */
+/** Types de VBG : codes du backend, mot pour mot (cahier des charges §2.1). */
 export const CATEGORY_OPTIONS: CategoryOption[] = [
-  { id: "harassment", labelKey: "report.category.harassment" },
-  { id: "physical_violence", labelKey: "report.category.physical_violence" },
-  { id: "sexual_violence", labelKey: "report.category.sexual_violence" },
-  { id: "psychological_violence", labelKey: "report.category.psychological_violence" },
-  { id: "power_abuse", labelKey: "report.category.power_abuse" },
-  { id: "discrimination", labelKey: "report.category.discrimination" },
-  { id: "other", labelKey: "report.category.other" },
+  { id: "HARCELEMENT", labelKey: "report.category.HARCELEMENT" },
+  { id: "VIOLENCE_PHYSIQUE", labelKey: "report.category.VIOLENCE_PHYSIQUE" },
+  { id: "VIOLENCE_SEXUELLE", labelKey: "report.category.VIOLENCE_SEXUELLE" },
+  { id: "VIOLENCE_PSYCHOLOGIQUE", labelKey: "report.category.VIOLENCE_PSYCHOLOGIQUE" },
+  { id: "VIOLENCE_ECONOMIQUE", labelKey: "report.category.VIOLENCE_ECONOMIQUE" },
+  { id: "ABUS_DE_POUVOIR", labelKey: "report.category.ABUS_DE_POUVOIR" },
+  { id: "MARIAGE_FORCE_PRECOCE", labelKey: "report.category.MARIAGE_FORCE_PRECOCE" },
+  { id: "AUTRE", labelKey: "report.category.AUTRE" },
 ];
 
 export const SECTOR_OPTIONS: { id: Sector; labelKey: string }[] = [

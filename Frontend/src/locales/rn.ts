@@ -69,13 +69,14 @@ export const rn = {
     categoryTitle: "Ni ihohoterwa rihe wahuye na ryo cyangwa wabonye?",
     categoryLead: "Hitamo ivyo bihuye kuruta.",
     category: {
-      harassment: "Ihohoterwa",
-      physical_violence: "Ihohoterwa ry'umubiri",
-      sexual_violence: "Ihohoterwa rishingiye ku gitsina",
-      psychological_violence: "Ihohoterwa mu mutwe",
-      power_abuse: "Gukoresha nabi ububasha",
-      discrimination: "Ivangura",
-      other: "Ibindi",
+      HARCELEMENT: "Ihohoterwa", // à relire
+      VIOLENCE_PHYSIQUE: "Ihohoterwa ry'umubiri",
+      VIOLENCE_SEXUELLE: "Ihohoterwa rishingiye ku gitsina",
+      VIOLENCE_PSYCHOLOGIQUE: "Ihohoterwa mu mutwe",
+      VIOLENCE_ECONOMIQUE: "Ihohoterwa ryerekeye amatungo", // à relire
+      ABUS_DE_POUVOIR: "Gukoresha nabi ububasha",
+      MARIAGE_FORCE_PRECOCE: "Ukwabiriza ku gahato canke imburagihe", // à relire
+      AUTRE: "Ibindi",
     },
     sectorTitle: "Ibintu vyabereye he?",
     sectorLead: "Hitamo aho vyabereye.",

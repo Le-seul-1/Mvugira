@@ -48,13 +48,14 @@ const MAX_FILE_SIZE = 25 * 1024 * 1024;
 const TOTAL_STEPS = 4;
 
 const CATEGORY_ICONS = {
-  harassment: MessageSquareWarning,
-  physical_violence: ShieldAlert,
-  sexual_violence: ShieldAlert,
-  psychological_violence: HeartHandshake,
-  power_abuse: Scale,
-  discrimination: Users,
-  other: MoreHorizontal,
+  HARCELEMENT: MessageSquareWarning,
+  VIOLENCE_PHYSIQUE: ShieldAlert,
+  VIOLENCE_SEXUELLE: ShieldAlert,
+  VIOLENCE_PSYCHOLOGIQUE: HeartHandshake,
+  VIOLENCE_ECONOMIQUE: Users,
+  ABUS_DE_POUVOIR: Scale,
+  MARIAGE_FORCE_PRECOCE: Users,
+  AUTRE: MoreHorizontal,
 } as const;
 
 const SECTOR_ICONS = {
