@@ -4,6 +4,7 @@ from django.http import FileResponse, Http404
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from pathlib import Path
+import uuid
 from rest_framework import viewsets
 from rest_framework.decorators import action
 from rest_framework.exceptions import ValidationError
@@ -88,14 +89,15 @@ class EvidenceDownloadMixin:
     @action(detail=True, url_path=r"evidence/(?P<public_id>[0-9a-f-]{36})")
     def download_evidence(self, request, pk=None, public_id=None):
         report = self.get_object()
+        try:
+            public_id = str(uuid.UUID(public_id))
+        except ValueError as exc:
+            raise Http404 from exc
         evidence = get_object_or_404(report.evidences.all(), public_id=public_id)
         log_access(request, AccessLog.Action.DOWNLOAD_EVIDENCE, report, evidence)
 
         position = (
-            list(report.evidences.order_by("created_at").values_list("pk", flat=True)).index(
-                evidence.pk
-            )
-            + 1
+            report.evidences.filter(created_at__lt=evidence.created_at).count() + 1
         )
         extension = Path(evidence.file.name).suffix.lstrip(".") or "bin"
         response = FileResponse(
@@ -161,6 +163,7 @@ class AdminReportViewSet(EvidenceDownloadMixin, viewsets.ReadOnlyModelViewSet):
         )
 
     @action(detail=True, methods=["post"])
+    @transaction.atomic
     def assign(self, request, pk=None):
         """Assigne / transfère un signalement à une organisation partenaire."""
         report = self.get_object()

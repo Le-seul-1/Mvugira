@@ -129,7 +129,10 @@ class Report(models.Model):
                 with transaction.atomic():
                     return super().save(*args, **kwargs)
             except IntegrityError:
-                if attempt == 4:
+                # Ne retenter que si c'est bien le code de suivi qui entre en
+                # collision ; toute autre contrainte doit remonter tout de suite.
+                collision = Report.objects.filter(tracking_code=self.tracking_code).exists()
+                if attempt == 4 or not collision:
                     raise
                 self.pk = None
                 self.tracking_code = ""

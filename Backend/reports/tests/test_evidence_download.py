@@ -74,6 +74,13 @@ class EvidenceDownloadTests(PrivateMediaTestMixin, APITestCase):
         self.assertEqual(response.status_code, 401)
         self.assertEqual(AccessLog.objects.count(), 0)
 
+    def test_malformed_public_id_returns_404(self):
+        self.client.force_authenticate(self.partner)
+        response = self.client.get(
+            f"/api/partner/reports/{self.report.pk}/evidence/{'-' * 36}/"
+        )
+        self.assertEqual(response.status_code, 404)
+
     def test_url_field_is_not_media(self):
         self.client.force_authenticate(self.partner)
         response = self.client.get(f"/api/partner/reports/{self.report.pk}/")

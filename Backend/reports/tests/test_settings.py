@@ -45,8 +45,8 @@ class ThrottleProxyTests(SimpleTestCase):
 
 
 class SafeDefaultsTests(SimpleTestCase):
-    def test_debug_off_by_default(self):
-        # Sans variable d'environnement, DEBUG doit valoir False.
+    def test_env_bool_defaults_to_false(self):
+        # env_bool sans variable d'environnement renvoie le défaut (False).
         from config.settings import env_bool
 
         self.assertFalse(env_bool("MVUGIRA_UNSET_VARIABLE_FOR_TEST", False))
