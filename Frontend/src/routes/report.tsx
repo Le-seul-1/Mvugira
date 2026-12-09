@@ -33,6 +33,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { api, apiErrorMessage } from "@/lib/api";
 import { communesFor, PROVINCES } from "@/lib/burundi";
 import { CATEGORY_OPTIONS, SECTOR_OPTIONS } from "@/lib/reportOptions";
+import { rememberCodeForTracking } from "@/lib/tracking";
 import type { Sector, TrackingReport } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -85,7 +86,6 @@ function ReportPage() {
   const [error, setError] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
   const [trackingCode, setTrackingCode] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
 
   const communes = useMemo(() => communesFor(province), [province]);
 
@@ -182,68 +182,8 @@ function ReportPage() {
     }
   };
 
-  const copyCode = async () => {
-    if (!trackingCode) return;
-    try {
-      await navigator.clipboard.writeText(trackingCode);
-      setCopied(true);
-      window.setTimeout(() => setCopied(false), 2000);
-    } catch {
-      setCopied(false);
-    }
-  };
-
   if (trackingCode) {
-    return (
-      <div className="min-h-screen bg-muted/30">
-        <AppHeader />
-        <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
-          <Card className="border-primary/20 shadow-lg">
-            <CardContent className="p-6 sm:p-10">
-              <div className="flex flex-col items-center text-center">
-                <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
-                  <CheckCircle2 className="h-8 w-8" aria-hidden />
-                </span>
-                <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
-                  {t("report.successTitle")}
-                </h1>
-                <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
-                  {t("report.successText")}
-                </p>
-              </div>
-
-              <div className="mt-8 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-5 text-center">
-                <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
-                  {t("report.trackingCode")}
-                </p>
-                <p className="mt-2 select-all font-mono text-2xl font-extrabold tracking-widest text-primary sm:text-3xl">
-                  {trackingCode}
-                </p>
-                <Button type="button" variant="outline" onClick={copyCode} className="mt-3">
-                  <Copy className="h-4 w-4" aria-hidden />
-                  {copied ? t("common.copied") : t("report.copyCode")}
-                </Button>
-              </div>
-
-              <p className="mt-4 text-center text-xs text-muted-foreground">
-                {t("report.evidenceNote")}
-              </p>
-
-              <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
-                <Button asChild size="lg">
-                  <Link to="/track" search={{ code: trackingCode }}>
-                    {t("report.viewTracking")}
-                  </Link>
-                </Button>
-                <Button asChild variant="outline" size="lg">
-                  <Link to="/">{t("report.goHome")}</Link>
-                </Button>
-              </div>
-            </CardContent>
-          </Card>
-        </main>
-      </div>
-    );
+    return <ReportSuccess trackingCode={trackingCode} />;
   }
 
   return (
@@ -577,6 +517,77 @@ function ReportPage() {
           <FileWarning className="h-3.5 w-3.5" aria-hidden />
           {t("home.confidential")}
         </p>
+      </main>
+    </div>
+  );
+}
+
+/**
+ * Écran affiché après l'envoi. Le lien vers le suivi transmet le code en mémoire
+ * (jamais dans l'URL, pour qu'il ne reste pas dans l'historique du navigateur).
+ */
+export function ReportSuccess({ trackingCode }: { trackingCode: string }) {
+  const { t } = useTranslation();
+  const [copied, setCopied] = useState(false);
+
+  const copyCode = async () => {
+    if (!trackingCode) return;
+    try {
+      await navigator.clipboard.writeText(trackingCode);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 2000);
+    } catch {
+      setCopied(false);
+    }
+  };
+
+  return (
+    <div className="min-h-screen bg-muted/30">
+      <AppHeader />
+      <main className="mx-auto w-full max-w-2xl px-4 py-10 sm:px-6 sm:py-16">
+        <Card className="border-primary/20 shadow-lg">
+          <CardContent className="p-6 sm:p-10">
+            <div className="flex flex-col items-center text-center">
+              <span className="grid h-14 w-14 place-items-center rounded-2xl bg-primary/10 text-primary">
+                <CheckCircle2 className="h-8 w-8" aria-hidden />
+              </span>
+              <h1 className="mt-4 text-2xl font-extrabold tracking-tight text-foreground">
+                {t("report.successTitle")}
+              </h1>
+              <p className="mt-2 max-w-md text-sm leading-relaxed text-muted-foreground">
+                {t("report.successText")}
+              </p>
+            </div>
+
+            <div className="mt-8 rounded-xl border-2 border-dashed border-primary/30 bg-primary/5 p-5 text-center">
+              <p className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                {t("report.trackingCode")}
+              </p>
+              <p className="mt-2 select-all font-mono text-2xl font-extrabold tracking-widest text-primary sm:text-3xl">
+                {trackingCode}
+              </p>
+              <Button type="button" variant="outline" onClick={copyCode} className="mt-3">
+                <Copy className="h-4 w-4" aria-hidden />
+                {copied ? t("common.copied") : t("report.copyCode")}
+              </Button>
+            </div>
+
+            <p className="mt-4 text-center text-xs text-muted-foreground">
+              {t("report.evidenceNote")}
+            </p>
+
+            <div className="mt-8 flex flex-col gap-2 sm:flex-row sm:justify-center">
+              <Button asChild size="lg">
+                <Link to="/track" onClick={() => rememberCodeForTracking(trackingCode)}>
+                  {t("report.viewTracking")}
+                </Link>
+              </Button>
+              <Button asChild variant="outline" size="lg">
+                <Link to="/">{t("report.goHome")}</Link>
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
       </main>
     </div>
   );

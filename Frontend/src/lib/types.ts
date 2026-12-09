@@ -78,17 +78,21 @@ export interface AdminReport {
 
 export type PartnerReport = AdminReport;
 
+export interface TrackingHistoryItem {
+  status: ReportStatus;
+  at: string;
+  /** Message du partenaire à la victime ; chaîne vide s'il n'y en a pas. */
+  message: string;
+}
+
+/** Vue publique renvoyée par `POST /public/reports/track/`. */
 export interface TrackingReport {
   tracking_code: string;
   status: ReportStatus;
-  sector: Sector;
-  category: string;
-  province: string;
-  commune: string;
-  assigned_organization_name: string | null;
+  handled_by_partner: boolean;
   created_at: string;
   updated_at: string;
-  history: { status: ReportStatus; at: string }[];
+  history: TrackingHistoryItem[];
 }
 
 export interface Paginated<T> {

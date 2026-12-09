@@ -147,6 +147,8 @@ export const rn = {
     lastUpdate: "Ihinduka rya nyuma",
     organization: "Umuryango urimo kwakira",
     unknownOrg: "Ntiratanzwe",
+    handledByPartner: "Yakiriwe n'umufatanyabikorwa", // à relire
+    messageFromPartner: "Ubutumwa bw'ishirahamwe", // à relire
     created: "Ikirego cakiriwe",
   },
   auth: {

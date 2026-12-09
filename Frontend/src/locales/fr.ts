@@ -152,6 +152,8 @@ export const fr = {
     lastUpdate: "Dernière mise à jour",
     organization: "Organisation en charge",
     unknownOrg: "Pas encore assigné",
+    handledByPartner: "Pris en charge par un partenaire",
+    messageFromPartner: "Message de l'organisation",
     created: "Signalement reçu",
     codeHint: "Format : MVG-XXXX-XXXX (lettres et chiffres).",
   },

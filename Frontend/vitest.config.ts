@@ -15,6 +15,9 @@ export default defineConfig({
   },
   test: {
     environment: "jsdom",
+    // Même origine que l'API de test : jsdom applique CORS aux XHR d'axios,
+    // et les réponses MSW n'envoient pas d'en-têtes CORS.
+    environmentOptions: { jsdom: { url: "http://localhost:8000/" } },
     setupFiles: ["src/test/setup.ts"],
     include: ["src/**/*.test.{ts,tsx}"],
     env: {

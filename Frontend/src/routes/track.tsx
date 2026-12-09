@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef, useState, type FormEvent } from "react";
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { useTranslation } from "react-i18next";
-import { Building2, CalendarClock, MapPin, Search, SearchX } from "lucide-react";
+import { Building2, CalendarClock, Search, SearchX } from "lucide-react";
 
 import { AppHeader } from "@/components/AppHeader";
 import { StatusBadge } from "@/components/StatusBadge";
@@ -9,29 +9,25 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, apiErrorMessage } from "@/lib/api";
-import { categoryLabel, formatDateTime } from "@/lib/format";
+import { apiErrorMessage } from "@/lib/api";
+import { formatDateTime } from "@/lib/format";
 import { STATUS_ORDER } from "@/lib/reportOptions";
+import { normalizeCode, takeCodeForTracking, trackReport } from "@/lib/tracking";
 import type { TrackingReport } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+// Pas de paramètre de recherche : le code de suivi ne doit jamais apparaître dans l'URL.
 export const Route = createFileRoute("/track")({
-  validateSearch: (search: Record<string, unknown>): { code?: string } => ({
-    code: typeof search.code === "string" && search.code ? search.code : undefined,
-  }),
   head: () => ({
     meta: [{ title: "Suivre un signalement — Mvugira" }],
   }),
   component: TrackPage,
 });
 
-function normalizeCode(value: string): string {
-  return value.trim().toUpperCase();
-}
-
-function TrackPage() {
+export function TrackPage() {
   const { t, i18n } = useTranslation();
-  const { code: initialCode } = Route.useSearch();
+  // Code transmis en mémoire par l'écran de succès du signalement (lu une seule fois).
+  const [initialCode] = useState(() => takeCodeForTracking());
   const didAutoLookup = useRef(false);
 
   const [code, setCode] = useState(initialCode ?? "");
@@ -49,10 +45,7 @@ function TrackPage() {
       setError(null);
       setNotFound(false);
       try {
-        const { data } = await api.get<TrackingReport>(
-          `/public/reports/track/${encodeURIComponent(value)}/`,
-        );
-        setResult(data);
+        setResult(await trackReport(value));
       } catch (err) {
         setResult(null);
         const status = (err as { response?: { status?: number } })?.response?.status;
@@ -157,33 +150,6 @@ function TrackPage() {
                 </div>
 
                 <dl className="mt-5 grid gap-4 text-sm sm:grid-cols-2">
-                  <div>
-                    <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t("report.summaryCategory")}
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
-                      {categoryLabel(t, result.category)}
-                    </dd>
-                  </div>
-                  <div>
-                    <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                      {t("report.summarySector")}
-                    </dt>
-                    <dd className="mt-0.5 font-medium text-foreground">
-                      {t(`sector.${result.sector}`)}
-                    </dd>
-                  </div>
-                  <div className="flex items-start gap-2">
-                    <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" aria-hidden />
-                    <div>
-                      <dt className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">
-                        {t("report.summaryLocation")}
-                      </dt>
-                      <dd className="mt-0.5 font-medium text-foreground">
-                        {[result.commune, result.province].filter(Boolean).join(", ") || "—"}
-                      </dd>
-                    </div>
-                  </div>
                   <div className="flex items-start gap-2">
                     <Building2
                       className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground"
@@ -194,7 +160,9 @@ function TrackPage() {
                         {t("track.organization")}
                       </dt>
                       <dd className="mt-0.5 font-medium text-foreground">
-                        {result.assigned_organization_name || t("track.unknownOrg")}
+                        {result.handled_by_partner
+                          ? t("track.handledByPartner")
+                          : t("track.unknownOrg")}
                       </dd>
                     </div>
                   </div>
@@ -245,6 +213,14 @@ function TrackPage() {
                           <p className="text-xs text-muted-foreground">
                             {formatDateTime(item.at, i18n.language)}
                           </p>
+                          {item.message && (
+                            <p className="mt-1 text-sm text-foreground">
+                              <span className="font-semibold">
+                                {t("track.messageFromPartner")} :{" "}
+                              </span>
+                              <span>{item.message}</span>
+                            </p>
+                          )}
                         </div>
                       </li>
                     ))}

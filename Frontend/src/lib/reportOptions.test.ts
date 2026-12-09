@@ -20,7 +20,8 @@ function lookup(resource: unknown, key: string): unknown {
   return key
     .split(".")
     .reduce<unknown>(
-      (node, part) => (node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined),
+      (node, part) =>
+        node && typeof node === "object" ? (node as Record<string, unknown>)[part] : undefined,
       resource,
     );
 }
