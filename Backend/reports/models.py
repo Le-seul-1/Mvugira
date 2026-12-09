@@ -9,6 +9,8 @@ import uuid
 
 from django.conf import settings
 from django.db import IntegrityError, models, transaction
+from django.db.models.signals import post_delete
+from django.dispatch import receiver
 from django.utils import timezone
 
 from accounts.models import PartnerOrganization
@@ -164,6 +166,13 @@ class Evidence(models.Model):
 
     def __str__(self) -> str:
         return f"{self.original_name or self.file.name} ({self.get_media_type_display()})"
+
+
+@receiver(post_delete, sender=Evidence)
+def delete_evidence_file(sender, instance: Evidence, **kwargs) -> None:
+    """Supprime le fichier sur le disque quand la ligne de preuve disparaît."""
+    if instance.file:
+        instance.file.delete(save=False)
 
 
 class ReportStatusHistory(models.Model):

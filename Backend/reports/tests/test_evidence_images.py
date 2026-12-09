@@ -38,6 +38,12 @@ def palette_png() -> bytes:
     return buffer.getvalue()
 
 
+def jpeg_with_comment() -> bytes:
+    buffer = BytesIO()
+    Image.new("RGB", (8, 8), "red").save(buffer, format="JPEG", comment=b"SecretComment")
+    return buffer.getvalue()
+
+
 class EvidenceImageTests(PrivateMediaTestMixin, APITestCase):
     def setUp(self):
         cache.clear()
@@ -69,6 +75,14 @@ class EvidenceImageTests(PrivateMediaTestMixin, APITestCase):
             raw = handle.read()
         self.assertNotIn(b"Exif", raw)
         self.assertEqual(dict(Image.open(evidence.file.path).getexif()), {})
+
+    def test_jpeg_comment_removed(self):
+        response = self._upload("comment.jpg", jpeg_with_comment(), "image/jpeg")
+        self.assertEqual(response.status_code, 201, response.data)
+
+        _report, evidence = self._stored_evidence()
+        with open(evidence.file.path, "rb") as handle:
+            self.assertNotIn(b"SecretComment", handle.read())
 
     def test_png_text_chunks_removed(self):
         response = self._upload("image.png", png_with_text(), "image/png")

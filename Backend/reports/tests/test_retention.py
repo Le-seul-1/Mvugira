@@ -93,3 +93,14 @@ class RetentionTests(PrivateMediaTestMixin, TestCase):
         self._run()
         output = self._run()
         self.assertIn("0 dossier", output)
+
+    def test_closed_without_closed_at_uses_updated_at(self):
+        # Dossier clos avant l'ajout de closed_at : jamais purgé sinon.
+        report = self._report(0)
+        Report.objects.filter(pk=report.pk).update(
+            closed_at=None, updated_at=timezone.now() - timedelta(days=800)
+        )
+        self._run()
+        report.refresh_from_db()
+        self.assertEqual(report.description, "")
+        self.assertIsNotNone(report.purged_at)

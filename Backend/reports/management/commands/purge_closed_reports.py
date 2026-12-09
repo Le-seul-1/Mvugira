@@ -5,6 +5,7 @@ from datetime import timedelta
 
 from django.conf import settings
 from django.core.management.base import BaseCommand
+from django.db.models import Q
 from django.utils import timezone
 
 from reports.models import Report
@@ -24,8 +25,9 @@ class Command(BaseCommand):
     def handle(self, *args, **options):
         cutoff = timezone.now() - timedelta(days=settings.RETENTION_DAYS)
         queryset = Report.objects.filter(
+            # closed_at peut manquer sur d'anciens dossiers : repli sur updated_at.
+            Q(closed_at__lte=cutoff) | Q(closed_at__isnull=True, updated_at__lte=cutoff),
             status=Report.Status.CLOSED,
-            closed_at__lte=cutoff,
             purged_at__isnull=True,
         ).prefetch_related("evidences")
         dry_run = options["dry_run"]

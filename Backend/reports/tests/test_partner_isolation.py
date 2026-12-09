@@ -50,3 +50,10 @@ class PartnerNotesIsolationTests(APITestCase):
         self.client.force_authenticate(self.partner_b)
         response = self.client.get(f"/api/partner/reports/{self.report.pk}/")
         self.assertEqual(response.status_code, 404)
+
+    def test_other_org_agent_name_hidden(self):
+        self._post_note(self.partner_a, "note de A")
+        self.client.force_authenticate(self.partner_b)
+        detail = self.client.get(f"/api/partner/reports/{self.report.pk}/")
+        # L'organisation n'étant plus la sienne après transfert, rien de A ne fuite.
+        self.assertNotIn(self.partner_a.username, str(detail.data))
