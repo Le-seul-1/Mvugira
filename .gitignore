@@ -2,3 +2,6 @@
 # complètent : Frontend/.gitignore et Backend/.gitignore).
 *.log
 .DS_Store
+
+# Fichiers de travail des agents (superpowers)
+.superpowers/
