@@ -109,7 +109,7 @@ identifiants partenaires).
 ### Suite de la v2 — ordre décidé (Q22)
 | # | Étape | État |
 |---|---|---|
-| 1 | Resynchroniser le frontend actuel avec le backend (suivi POST, cookie, preuves, codes VBG) — plan à écrire | ⬜ |
+| 1 | Resynchroniser le frontend actuel avec le backend — plan : `docs/superpowers/plans/2026-12-09-frontend-resync-api.md` (6 tâches, 0 à 5) — **en attente du « plan ok »** | ⬜ |
 | 2 | Phase 1 bis : design system PWA (UI/UX Pro Max + Taste), validé par le porteur du projet | ⬜ |
 | 3 | Plan d'implémentation v2 : frontend PWA puis backend v2 (multi-partenaires, fils, tags) | ⬜ |
 Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public/mvugira/`).
@@ -127,3 +127,4 @@ Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public
 - 2026-12-09 — Tâche 13 bis terminée (corrections + compléments de relecture, 88 tests verts) ; libellé de repli pour les preuves dans le frontend ; désynchronisation frontend/backend documentée ; brief v2 PWA enregistré, cadrage v2 lancé (Q1–Q12).
 - 2026-12-09 — Cadrage v2 : série 1 (Q1–Q12) validée et reportée dans le cahier des charges ; série 2 posée.
 - 2026-12-09 — Cadrage v2 : série 2 (Q13–Q22) validée ; cadrage v2 terminé ; prochaine étape : plan de resynchronisation frontend.
+- 2026-12-09 — Plan de resynchronisation frontend rédigé (tâches 0–5) ; en attente de validation du porteur du projet.
