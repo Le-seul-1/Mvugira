@@ -90,14 +90,6 @@ Photos MPO des téléphones récents acceptées (image principale en JPEG) ; ima
 identité en lecture seule dans l'admin Django ; une seule connexion SMTP, un e-mail par destinataire ;
 migration `0010` qui efface les anciens noms de fichiers. **88 tests verts sur MySQL.**
 
-## ⚠️ Désynchronisation connue frontend ↔ backend (à traiter dans le plan frontend v2)
-Le frontend actuel (`Frontend/src`) n'a pas encore été adapté aux changements d'API du backend :
-- **Suivi** : `track.tsx` appelle l'ancien `GET /api/public/reports/track/<code>/` → supprimé ; il faut `POST /api/public/reports/track/` `{tracking_code}` (tâche 11).
-- **Connexion** : `api.ts`/`auth.tsx` attendent `refresh` dans le corps et le stockent dans `localStorage` ; le backend le met maintenant dans un cookie `httpOnly` (`mvugira_refresh`, `path=/api/auth/`) et expose `POST /api/auth/logout/` (tâche 13) → déconnexion forcée après 30 min.
-- **Preuves** : les liens `href={evidence.url}` ouvrent un nouvel onglet **sans jeton** → 401 ; il faut télécharger via axios (blob) (tâche 8).
-- **Catégories** : le frontend envoie `harassment`, `physical_violence`… ; le backend attend `HARCELEMENT`, `VIOLENCE_PHYSIQUE`… (tâche 2).
-- Liste complète des changements d'API : `Backend/README.md`.
-
 ## Cadrage v2 (PWA) — en cours ⏳
 Brief reçu le 2026-12-09 : `docs/BRIEF_V2_PWA.md`. Questions Q1–Q12 posées au porteur du projet (point de départ du frontend,
 compte bénéficiaire, multi-partenaires, réponses de la victime, nom des partenaires visible, validation/rejet par l'équipe,
@@ -109,7 +101,7 @@ identifiants partenaires).
 ### Suite de la v2 — ordre décidé (Q22)
 | # | Étape | État |
 |---|---|---|
-| 1 | Resynchroniser le frontend actuel avec le backend — plan : `docs/superpowers/plans/2026-12-09-frontend-resync-api.md` (6 tâches, 0 à 5) — « plan ok » donné le 2026-12-09 (« continue ») | 🔄 |
+| 1 | Resynchroniser le frontend actuel avec le backend — plan : `docs/superpowers/plans/2026-12-09-frontend-resync-api.md` (6 tâches, 0 à 5) — « plan ok » donné le 2026-12-09 (« continue ») | ✅ |
 | 2 | Phase 1 bis : design system PWA (UI/UX Pro Max + Taste), validé par le porteur du projet | ⬜ |
 | 3 | Plan d'implémentation v2 : frontend PWA puis backend v2 (multi-partenaires, fils, tags) | ⬜ |
 Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public/mvugira/`).
@@ -133,3 +125,4 @@ Le prototype d'origine du hackathon reste sur `main` (`0d4df1a`, dossier `public
 - 2026-12-09 — Resync frontend : tâche 2 terminée (commit 98f122c)
 - 2026-12-09 — Resync frontend : tâche 3 terminée (commit 11656dd)
 - 2026-12-09 — Resync frontend : tâche 4 terminée (téléchargement authentifié des preuves via axios/blob, composant `EvidenceLink`, 23 tests verts)
+- 2026-12-09 — Resync frontend : tâche 5 terminée. Partie automatisée validée (23 tests Vitest, `tsc --noEmit`, lint, build), puis parcours de bout en bout dans un vrai Chromium : signalement VBG anonyme avec photo → suivi par POST depuis l'écran de succès (aucun `MVG-` dans l'URL) → connexion admin, session conservée après rechargement (cookie) → assignation au partenaire → téléchargement authentifié de la preuve → changement de statut par le partenaire → suivi public à jour → déconnexions. Aucune erreur JavaScript ni erreur CORS ; seuls des 401 attendus (tentative de restauration de session sans cookie) et un 404 de `favicon.ico` préexistant. Section « Désynchronisation connue » retirée.
